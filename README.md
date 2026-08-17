@@ -29,6 +29,7 @@ offers **Replace current with uploaded** — your settings are preserved.
 
 Inmedia Systems Oy — karri.naakka@inmedia.fi — +358 50 386 4372
 
+
 ## License
 
-GPL v2 or later. See `readme.txt`.
+GPL v2 or later. See `readme.txt`
