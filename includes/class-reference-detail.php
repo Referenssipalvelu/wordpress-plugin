@@ -75,7 +75,8 @@ class RefService_Reference_Detail
         $api_params['language'] = $detected_language;
 
         // Get company info
-        $company = $this->api_client->get_company();
+        // Company in the served language, so its labels match the content.
+        $company = $this->api_client->get_company(array('language' => $detected_language));
         if (is_wp_error($company)) {
             $this->not_found = true;
             return '<p class="refservice-error">' . esc_html(RefService_Api_Client::error_message($company)) . '</p>';

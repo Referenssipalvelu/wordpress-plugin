@@ -347,11 +347,23 @@ class RefService_Api_Client
     }
 
     /**
-     * Get company information
+     * Get company information.
+     *
+     * Pass `language` to get the company's labels in that language; without
+     * it the API serves them in the company's first language.
+     *
+     * @param array $params Query parameters (`language`).
+     * @return array|WP_Error
      */
-    public function get_company()
+    public function get_company(array $params = array())
     {
-        return $this->request('company');
+        $params = array_filter(
+            array_intersect_key($params, array('language' => true)),
+            function ($value) {
+                return is_scalar($value) && '' !== (string) $value;
+            }
+        );
+        return $this->request('company', $params);
     }
 
     /**
