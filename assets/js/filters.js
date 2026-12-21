@@ -264,11 +264,34 @@
       addClass(region, 'refservice-loading');
       // Visible progress in place of the count; the new count replaces it.
       if (count && i18n.loading) {
+        if (count.textContent !== i18n.loading) {
+          instance.countText = count.textContent;
+        }
         count.textContent = i18n.loading;
       }
     } else {
       region.removeAttribute('aria-busy');
       removeClass(region, 'refservice-loading');
+    }
+  }
+
+  /**
+   * A page restored from the back/forward cache keeps the loading state it
+   * had when the visitor left (e.g. during a fallback navigation): clear it.
+   *
+   * @param {Event} event The pageshow event.
+   */
+  function onPageShow(event) {
+    if (!event.persisted) {
+      return;
+    }
+    for (var i = 0; i < instances.length; i++) {
+      var instance = instances[i];
+      setBusy(instance, false);
+      var count = instance.results.querySelector('.refservice-count');
+      if (count && i18n.loading && count.textContent === i18n.loading && typeof instance.countText === 'string') {
+        count.textContent = instance.countText;
+      }
     }
   }
 
@@ -313,7 +336,9 @@
     var state = { refservice: instance.prefix, search: !!search };
 
     if (address === here) {
-      if (search !== (previous && previous.search)) {
+      // Only ever downgrade: a search entry may become an explicit one,
+      // never the other way round.
+      if (!search && (!previous || previous.search !== false)) {
         window.history.replaceState(state, '', address);
       }
     } else if (search && previous && previous.refservice === instance.prefix && previous.search) {
@@ -666,6 +691,9 @@
     }
     if (instances.length && canFetch) {
       window.addEventListener('popstate', onPopState);
+    }
+    if (instances.length) {
+      window.addEventListener('pageshow', onPageShow);
     }
   }
 

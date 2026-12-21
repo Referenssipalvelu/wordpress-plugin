@@ -311,15 +311,25 @@ class RefService_Display
     public function render_results(RefService_List_State $state): string
     {
         $results = $this->results($state);
+        if (!$results['cacheable']) {
+            // A busy, stale or failed list must not be kept by a full-page cache.
+            if (!defined('DONOTCACHEPAGE')) {
+                define('DONOTCACHEPAGE', true);
+            }
+            if (!headers_sent()) {
+                nocache_headers();
+            }
+        }
         return $results['html'];
     }
 
     /**
      * The results region plus its numbers, for the page and the REST endpoint.
      *
-     * When the visitor budget is spent and the visitor's query misses the
-     * cache, the owner's list is shown instead, with a notice above it; the
-     * numbers then describe that list.
+     * When the visitor's query misses the cache and the visitor budget is
+     * spent, the API is rate limiting the site, or the request fails for a
+     * moment (429, 5xx, transport or JSON error), the owner's list is shown
+     * instead, with a notice above it; the numbers then describe that list.
      *
      * `cacheable` is false for a busy, stale or failed result, which must
      * not be kept by a shared cache.
@@ -347,8 +357,10 @@ class RefService_Display
             }
         }
 
+        // A visitor query that is busy, rate limited or failing for a moment
+        // falls back to the owner's list (usually cached) with a notice.
         $notice = '';
-        if (is_wp_error($response) && 'refservice_busy' === $response->get_error_code()) {
+        if (is_wp_error($response) && $state->is_visitor_query() && RefService_Api_Client::is_temporary_error($response)) {
             $notice = '<p class="refservice-notice" role="status">' . esc_html__('Filtering is busy right now, try again in a moment.', 'refservice-references') . '</p>';
             $cacheable = false;
             $state = $state->without_visitor_values();
