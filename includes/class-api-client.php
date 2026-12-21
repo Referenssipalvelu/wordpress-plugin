@@ -21,9 +21,24 @@ class RefService_Api_Client
     const STALE_PREFIX = 'refservice_stale_';
 
     /**
-     * Most keys kept in the registry before expired ones are pruned.
+     * Most fresh keys and error markers kept in the registry. Stale copies
+     * have their own cap (STALE_KEYS_CAP), so neither class can push the
+     * other out: many detail pages' stale copies never starve the fresh
+     * cache, and a burst of failures never evicts the stale copies.
      */
-    const CACHE_KEYS_CAP = 200;
+    const CACHE_KEYS_CAP = 100;
+
+    /**
+     * Most stale copies kept in the registry.
+     */
+    const STALE_KEYS_CAP = 100;
+
+    /**
+     * Site-wide transient set after any 429, for the Retry-After time:
+     * while it is set, visitor queries that miss the cache report busy
+     * without asking the API.
+     */
+    const LIMITED_KEY = 'refservice_limited_until';
 
     /**
      * Longest cache lifetime of a searched list, in seconds.
@@ -128,8 +143,10 @@ class RefService_Api_Client
         }
 
         // A visitor query that misses the cache spends the site-wide budget.
-        // Once it is spent, report busy (a stale copy is served if one exists).
-        if ($visitor_query && !RefService_Visitor_Budget::get_instance()->try_spend()) {
+        // Once it is spent, or while the API is rate limiting this site,
+        // report busy without asking the API (a stale copy is served if one
+        // exists). The limit is checked first so it spends no budget.
+        if ($visitor_query && (false !== get_transient(self::LIMITED_KEY) || !RefService_Visitor_Budget::get_instance()->try_spend())) {
             return $this->stale_or_error(
                 $stale_key,
                 new WP_Error('refservice_busy', __('Filtering is busy right now, try again in a moment.', 'refservice-references'))
@@ -194,6 +211,9 @@ class RefService_Api_Client
             // Rate limits and server errors are temporary: serve the stale copy.
             $is_temporary = 429 === (int) $status_code || (int) $status_code >= 500;
             $error_ttl = 429 === (int) $status_code ? $this->retry_after_ttl($response) : $this->error_cache_ttl();
+            if (429 === (int) $status_code) {
+                set_transient(self::LIMITED_KEY, time() + $error_ttl, $error_ttl);
+            }
             $this->cache_error($cache_key, 'api_error', $error_message, $status_code, $error_label, $error_ttl, $is_temporary);
             $error = new WP_Error('api_error', $error_message, array('status' => $status_code, 'error' => $error_label));
             return $is_temporary ? $this->stale_or_error($stale_key, $error) : $error;
@@ -205,9 +225,10 @@ class RefService_Api_Client
                 error_log('RefService JSON Error: ' . json_last_error_msg());
                 error_log('RefService Response Body (first 300 chars): ' . substr($body, 0, 300));
             }
+            // A broken body is temporary like a server error: serve the stale copy.
             $error_message = __('Invalid JSON response from API.', 'refservice-references');
-            $this->cache_error($cache_key, 'json_error', $error_message, $status_code, '', $this->error_cache_ttl(), false);
-            return new WP_Error('json_error', $error_message);
+            $this->cache_error($cache_key, 'json_error', $error_message, null, '', $this->error_cache_ttl(), true);
+            return $this->stale_or_error($stale_key, new WP_Error('json_error', $error_message));
         }
 
         // Cache successful response, plus a long-lived copy for outages
@@ -299,10 +320,13 @@ class RefService_Api_Client
      * request(), so the registry is read, pruned and written once.
      *
      * The registry maps each key to its expiry timestamp (0 = never), in
-     * write order. Pruning reads only that map, never the cached payloads:
-     * expired keys are dropped, then keys are evicted (and their transients
-     * deleted) until the registry holds at most CACHE_KEYS_CAP: fresh keys
-     * and error markers before stale copies, oldest first within each.
+     * write order. Pruning reads only that map, never the cached payloads.
+     * Keys fall in two classes with separate caps: fresh keys and error
+     * markers (at most CACHE_KEYS_CAP) and stale copies (at most
+     * STALE_KEYS_CAP). When a class is over its cap, its expired keys are
+     * dropped, then its oldest keys are evicted (and their transients
+     * deleted); a new key never evicts a key of the other class. The keys
+     * just written go only when nothing else of their class is left.
      *
      * @param array $entries Transient key => array(value, ttl in seconds).
      */
@@ -319,33 +343,39 @@ class RefService_Api_Client
             $keys[$cache_key] = $ttl > 0 ? $now + (int) $ttl : 0;
         }
 
-        if (count($keys) > self::CACHE_KEYS_CAP) {
-            $keys = array_filter($keys, function ($expires) use ($now) {
-                return 0 === $expires || $expires > $now;
-            });
+        $classes = array(
+            'fresh' => array('cap' => self::CACHE_KEYS_CAP, 'keys' => array()),
+            'stale' => array('cap' => self::STALE_KEYS_CAP, 'keys' => array()),
+        );
+        foreach (array_keys($keys) as $cache_key) {
+            $class = 0 === strpos($cache_key, self::STALE_PREFIX) ? 'stale' : 'fresh';
+            $classes[$class]['keys'][] = $cache_key;
         }
-        $excess = count($keys) - self::CACHE_KEYS_CAP;
-        if ($excess > 0) {
-            // Fresh keys and error markers go first, stale copies last, oldest
-            // first within each, so a burst of failures cannot push out the
-            // stale copies it is about to need. The keys just written go only
-            // when nothing else is left.
-            $fresh = array();
-            $stale = array();
-            foreach (array_keys($keys) as $cache_key) {
+
+        foreach ($classes as $class) {
+            if (count($class['keys']) <= $class['cap']) {
+                continue;
+            }
+            $kept = array();
+            $written = array();
+            foreach ($class['keys'] as $cache_key) {
                 if (isset($entries[$cache_key])) {
-                    continue;
-                }
-                if (0 === strpos($cache_key, self::STALE_PREFIX)) {
-                    $stale[] = $cache_key;
+                    $written[] = $cache_key;
+                } elseif (0 !== $keys[$cache_key] && $keys[$cache_key] <= $now) {
+                    // Expired: its transient is already gone or about to be.
+                    unset($keys[$cache_key]);
                 } else {
-                    $fresh[] = $cache_key;
+                    $kept[] = $cache_key;
                 }
             }
-            $victims = array_merge($fresh, $stale, array_keys($entries));
-            foreach (array_slice($victims, 0, $excess) as $evicted) {
-                unset($keys[$evicted]);
-                delete_transient($evicted);
+            // Oldest first, the keys just written last.
+            $victims = array_merge($kept, $written);
+            $excess = count($victims) - $class['cap'];
+            if ($excess > 0) {
+                foreach (array_slice($victims, 0, $excess) as $evicted) {
+                    unset($keys[$evicted]);
+                    delete_transient($evicted);
+                }
             }
         }
 
@@ -461,6 +491,30 @@ class RefService_Api_Client
     }
 
     /**
+     * Whether an error is temporary: busy, rate limited (429), a server
+     * error (5xx), an unreadable body or a transport failure. A missing API
+     * key and other API answers (401, 404, 422) are not.
+     *
+     * @param WP_Error $error The error.
+     */
+    public static function is_temporary_error(WP_Error $error): bool
+    {
+        $code = $error->get_error_code();
+        if ('no_api_key' === $code) {
+            return false;
+        }
+        if ('refservice_busy' === $code || 'json_error' === $code) {
+            return true;
+        }
+        $data = $error->get_error_data();
+        if (is_array($data) && isset($data['status']) && '' !== $data['status']) {
+            $status = (int) $data['status'];
+            return 429 === $status || $status >= 500;
+        }
+        return 'api_error' !== $code;
+    }
+
+    /**
      * The text to show for an API error: the API's message for admins, a
      * generic text for everyone else.
      *
@@ -515,6 +569,7 @@ class RefService_Api_Client
             delete_transient($cache_key);
         }
         delete_option(self::CACHE_KEYS_OPTION);
+        delete_transient(self::LIMITED_KEY);
 
         // Best-effort second step: remove transients left behind by older
         // plugin versions that did not maintain the key registry. Underscores
