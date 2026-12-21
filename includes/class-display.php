@@ -274,7 +274,7 @@ class RefService_Display
         list($company_color, $company_color_text) = $this->company_colors($company);
         $class = 'refservice-list refservice-list-layout-' . $config['layout'] . ' refservice-' . $display_mode;
 
-        return '<div class="' . esc_attr($class) . '" id="' . esc_attr($state->prefix() . 'list') . '" data-refservice-token=""'
+        return '<div class="' . esc_attr($class) . '" id="' . esc_attr($state->prefix() . 'list') . '" data-refservice-token="' . esc_attr(RefService_Rest::sign($config)) . '"'
             . ' style="--refservice-color: ' . esc_attr($company_color) . '; --refservice-color-text: ' . esc_attr($company_color_text) . ';">'
             . RefService_Filter_Panel::render($state, $categories)
             . $this->render_results($state)
@@ -290,12 +290,28 @@ class RefService_Display
      */
     public function render_results(RefService_List_State $state): string
     {
+        $results = $this->results($state);
+        return $results['html'];
+    }
+
+    /**
+     * The results region plus its numbers, for the page and the REST endpoint.
+     *
+     * When the visitor budget is spent and the visitor's query has no stale
+     * copy, the owner's list is shown instead, with a notice above it; the
+     * numbers then describe that list.
+     *
+     * @return array{html: string, total: int, page: int, last_page: int}
+     */
+    public function results(RefService_List_State $state): array
+    {
         $config = $state->config();
-        $open = '<div class="refservice-results" aria-live="polite">';
+        $open = '<div class="refservice-results">';
+        $failed = array('total' => 0, 'page' => $state->page(), 'last_page' => 1);
 
         $company = $this->api_client->get_company(array('language' => $config['language']));
         if (is_wp_error($company)) {
-            return $open . '<p class="refservice-error">' . esc_html(RefService_Api_Client::error_message($company)) . '</p></div>';
+            return array('html' => $open . '<p class="refservice-error">' . esc_html(RefService_Api_Client::error_message($company)) . '</p></div>') + $failed;
         }
 
         $response = $this->api_client->get_references($state->api_params(), $state->is_visitor_query());
@@ -306,9 +322,17 @@ class RefService_Display
                 $response = $this->api_client->get_references($state->api_params(), $state->is_visitor_query());
             }
         }
+
+        $notice = '';
+        if (is_wp_error($response) && 'refservice_busy' === $response->get_error_code()) {
+            $notice = '<p class="refservice-notice">' . esc_html__('Filtering is busy right now, try again in a moment.', 'refservice-references') . '</p>';
+            $state = $state->without_visitor_values();
+            $response = $this->api_client->get_references($state->api_params(), false);
+        }
+
         if (is_wp_error($response)) {
             $this->log_api_error($response);
-            return $open . '<p class="refservice-error">' . esc_html(RefService_Api_Client::error_message($response)) . '</p></div>';
+            return array('html' => $open . '<p class="refservice-error">' . esc_html(RefService_Api_Client::error_message($response)) . '</p></div>') + $failed;
         }
 
         $references = isset($response['data']) && is_array($response['data']) ? $response['data'] : array();
@@ -317,8 +341,10 @@ class RefService_Display
         $last_page = isset($meta['last_page']) ? max(1, (int) $meta['last_page']) : 1;
 
         ob_start();
+        // The notice is plugin markup, escaped above.
+        echo $notice; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         ?>
-        <p class="refservice-count" tabindex="-1"><?php
+        <p class="refservice-count" tabindex="-1" aria-live="polite"><?php
             /* translators: %d: number of references */
             echo esc_html(sprintf(_n('%d reference', '%d references', $total, 'refservice-references'), $total));
         ?></p>
@@ -339,7 +365,12 @@ class RefService_Display
             echo '<p class="refservice-empty">' . esc_html__('No references found.', 'refservice-references') . '</p>';
         }
 
-        return $open . ob_get_clean() . '</div>';
+        return array(
+            'html' => $open . ob_get_clean() . '</div>',
+            'total' => $total,
+            'page' => $state->page(),
+            'last_page' => $last_page,
+        );
     }
 
     /**

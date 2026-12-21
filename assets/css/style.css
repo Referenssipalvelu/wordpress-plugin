@@ -750,8 +750,13 @@
     font-size: 0.95rem;
 }
 
-.refservice-count:focus {
-    outline: none;
+.refservice-notice {
+    padding: 0.75rem 1rem;
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 4px;
+    color: #856404;
+    margin: 0 0 1rem;
 }
 
 .refservice-pagination {

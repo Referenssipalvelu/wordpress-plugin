@@ -275,6 +275,10 @@
     margin: 0 0 1rem;
 }
 
+.refservice-notice {
+    margin: 0 0 1rem;
+}
+
 .refservice-pagination {
     display: flex;
     flex-wrap: wrap;

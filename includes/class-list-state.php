@@ -25,6 +25,11 @@ class RefService_List_State
     const MAX_SEARCH = 200;
 
     /**
+     * Most visitor ids kept per filter group, so API addresses stay bounded.
+     */
+    const MAX_IDS = 50;
+
+    /**
      * Filter groups, in panel order: group key => parameter suffix.
      */
     const GROUPS = array(
@@ -253,6 +258,22 @@ class RefService_List_State
     }
 
     /**
+     * The same list with every visitor value back at its default: the
+     * owner's list, on the same page address.
+     */
+    public function without_visitor_values(): self
+    {
+        $owner = clone $this;
+        $owner->search = '';
+        $owner->sort = $this->config['default_sort'];
+        $owner->page = 1;
+        foreach (array_keys($owner->selected) as $group) {
+            $owner->selected[$group] = array();
+        }
+        return $owner;
+    }
+
+    /**
      * Whether the owner fixed a group in the shortcode or block.
      */
     public function is_fixed(string $group): bool
@@ -419,7 +440,8 @@ class RefService_List_State
 
     /**
      * Positive integer ids from a CSV string (links) or an array of
-     * scalars (form checkboxes). Anything else is dropped.
+     * scalars (form checkboxes). Anything else is dropped, and only the
+     * first MAX_IDS distinct ids are kept.
      *
      * @param mixed $value Raw query value.
      * @return int[]
@@ -442,11 +464,14 @@ class RefService_List_State
         $ids = array();
         foreach ($parts as $part) {
             $part = trim($part);
-            if (preg_match('/^[1-9]\d{0,9}$/', $part)) {
+            if (preg_match('/^[1-9]\d{0,9}$/', $part) && !in_array((int) $part, $ids, true)) {
                 $ids[] = (int) $part;
+                if (count($ids) >= self::MAX_IDS) {
+                    break;
+                }
             }
         }
-        return array_values(array_unique($ids));
+        return $ids;
     }
 
     /**

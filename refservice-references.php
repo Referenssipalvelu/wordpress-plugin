@@ -98,6 +98,7 @@ class RefService_References
     {
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-settings.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-api-client.php';
+        require_once REFSERVICE_PLUGIN_DIR . 'includes/class-visitor-budget.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-language.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-reference-fields.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-list-state.php';
@@ -106,7 +107,8 @@ class RefService_References
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-display.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-reference-detail.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-routing.php';
-        
+        require_once REFSERVICE_PLUGIN_DIR . 'includes/class-rest.php';
+
         // Load blocks if Gutenberg is available
         if (function_exists('register_block_type')) {
             require_once REFSERVICE_PLUGIN_DIR . 'includes/blocks/references-block.php';
@@ -126,6 +128,9 @@ class RefService_References
 
         // Initialize display
         RefService_Display::get_instance();
+
+        // Initialize REST routes (registered on rest_api_init, which runs after init)
+        RefService_Rest::get_instance();
 
         // Initialize blocks
         if (function_exists('register_block_type')) {

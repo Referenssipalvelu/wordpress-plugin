@@ -83,6 +83,21 @@ class RefService_Filter_Panel
     }
 
     /**
+     * Legends for groups whose /categories label is empty: group => label.
+     *
+     * @return array<string, string>
+     */
+    public static function group_labels(): array
+    {
+        return array(
+            'products' => __('Products', 'refservice-references'),
+            'services' => __('Services', 'refservice-references'),
+            'custom_category_1' => __('Category 1', 'refservice-references'),
+            'custom_category_2' => __('Category 2', 'refservice-references'),
+        );
+    }
+
+    /**
      * One filter group as a fieldset of checkboxes. Nothing when the group
      * is switched off or has no item with references.
      *
@@ -116,7 +131,11 @@ class RefService_Filter_Panel
         if (count($items) > self::LONG_GROUP) {
             $class .= ' refservice-filter-group-long';
         }
-        $label = isset($category['label']) ? (string) $category['label'] : '';
+        $label = isset($category['label']) && is_scalar($category['label']) ? trim((string) $category['label']) : '';
+        if ('' === $label) {
+            $defaults = self::group_labels();
+            $label = $defaults[$group];
+        }
         ?>
         <fieldset class="<?php echo esc_attr($class); ?>">
             <legend class="refservice-filter-legend"><?php echo esc_html($label); ?></legend>

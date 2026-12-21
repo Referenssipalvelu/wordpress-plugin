@@ -83,9 +83,11 @@ class RefService_Api_Client
      * @param array    $params   Query parameters.
      * @param int|null $ttl        Fresh cache lifetime in seconds; null uses the cache duration option.
      * @param bool     $keep_stale Whether to keep a long-lived copy for outages.
+     * @param bool     $visitor_query Whether visitor parameters caused this request:
+     *                                a cache miss then spends the visitor budget.
      * @return array|WP_Error
      */
-    private function request($endpoint, $params = array(), $ttl = null, $keep_stale = true)
+    private function request($endpoint, $params = array(), $ttl = null, $keep_stale = true, $visitor_query = false)
     {
         $this->last_stale = false;
 
@@ -123,6 +125,15 @@ class RefService_Api_Client
                 return !empty($cached['stale_ok']) ? $this->stale_or_error($stale_key, $error) : $error;
             }
             return $cached;
+        }
+
+        // A visitor query that misses the cache spends the site-wide budget.
+        // Once it is spent, serve this query's stale copy or report busy.
+        if ($visitor_query && !RefService_Visitor_Budget::get_instance()->try_spend()) {
+            return $this->stale_or_error(
+                $stale_key,
+                new WP_Error('refservice_busy', __('Filtering is busy right now, try again in a moment.', 'refservice-references'))
+            );
         }
 
         // Only relax TLS verification and unsafe-URL rejection in local/dev
@@ -289,8 +300,9 @@ class RefService_Api_Client
      *
      * The registry maps each key to its expiry timestamp (0 = never), in
      * write order. Pruning reads only that map, never the cached payloads:
-     * expired keys are dropped, then the oldest keys are evicted (and their
-     * transients deleted) until the registry holds at most CACHE_KEYS_CAP.
+     * expired keys are dropped, then keys are evicted (and their transients
+     * deleted) until the registry holds at most CACHE_KEYS_CAP: fresh keys
+     * and error markers before stale copies, oldest first within each.
      *
      * @param array $entries Transient key => array(value, ttl in seconds).
      */
@@ -312,11 +324,29 @@ class RefService_Api_Client
                 return 0 === $expires || $expires > $now;
             });
         }
-        while (count($keys) > self::CACHE_KEYS_CAP) {
-            reset($keys);
-            $oldest = key($keys);
-            unset($keys[$oldest]);
-            delete_transient($oldest);
+        $excess = count($keys) - self::CACHE_KEYS_CAP;
+        if ($excess > 0) {
+            // Fresh keys and error markers go first, stale copies last, oldest
+            // first within each, so a burst of failures cannot push out the
+            // stale copies it is about to need. The keys just written go only
+            // when nothing else is left.
+            $fresh = array();
+            $stale = array();
+            foreach (array_keys($keys) as $cache_key) {
+                if (isset($entries[$cache_key])) {
+                    continue;
+                }
+                if (0 === strpos($cache_key, self::STALE_PREFIX)) {
+                    $stale[] = $cache_key;
+                } else {
+                    $fresh[] = $cache_key;
+                }
+            }
+            $victims = array_merge($fresh, $stale, array_keys($entries));
+            foreach (array_slice($victims, 0, $excess) as $evicted) {
+                unset($keys[$evicted]);
+                delete_transient($evicted);
+            }
         }
 
         update_option(self::CACHE_KEYS_OPTION, $keys, false);
@@ -374,6 +404,11 @@ class RefService_Api_Client
      * present: the API answers 422 to the combination. A searched list is
      * cached for at most five minutes.
      *
+     * A visitor query that misses the cache counts against the site-wide
+     * visitor budget. When the budget is spent it returns the stale copy of
+     * the same query (flagged stale) or a `refservice_busy` WP_Error. Cache
+     * hits never spend.
+     *
      * @param array $params        Query parameters.
      * @param bool  $visitor_query Whether the parameters come from a visitor's query string.
      * @return array|WP_Error
@@ -388,10 +423,10 @@ class RefService_Api_Client
         // text is its own URL, so keeping them for days would fill the cache.
         if (isset($params['search']) && trim((string) $params['search']) !== '') {
             $ttl = min($this->cache_duration * MINUTE_IN_SECONDS, self::SEARCH_CACHE_TTL);
-            return $this->request('references', $params, $ttl, false);
+            return $this->request('references', $params, $ttl, false, $visitor_query);
         }
 
-        return $this->request('references', $params);
+        return $this->request('references', $params, null, true, $visitor_query);
     }
 
     /**
