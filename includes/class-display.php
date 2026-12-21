@@ -227,9 +227,16 @@ class RefService_Display
 
     /**
      * Render the inner content of a reference card (shared between grid/list and carousel)
+     *
+     * @param array $reference Reference from the API.
+     * @param array $company   Company from the API.
+     * @param bool  $show_tags Whether to render the tag list.
      */
-    private function render_card_inner($reference, $company)
+    private function render_card_inner($reference, $company, $show_tags = true)
     {
+        $tags = RefService_Reference_Fields::tags($reference);
+        $category_name = RefService_Reference_Fields::category_name($tags);
+        $description_short = RefService_Reference_Fields::short_html($reference);
         ?>
         <?php if (!empty($reference['image_main'])) : ?>
             <figure class="refservice-reference-image">
@@ -240,19 +247,27 @@ class RefService_Display
         <?php endif; ?>
         
         <div class="refservice-reference-content">
-            <?php if (!empty($reference['product']['name']) || !empty($reference['service']['name'])) : ?>
+            <?php if ('' !== $category_name) : ?>
                 <span class="refservice-reference-category">
-                    <?php echo esc_html(!empty($reference['product']['name']) ? $reference['product']['name'] : $reference['service']['name']); ?>
+                    <?php echo esc_html($category_name); ?>
                 </span>
             <?php endif; ?>
-            
+
+            <?php if ($show_tags && !empty($tags)) : ?>
+                <ul class="refservice-reference-tags">
+                    <?php foreach ($tags as $tag) : ?>
+                        <li class="refservice-tag refservice-tag-<?php echo esc_attr($tag['group']); ?>"><?php echo esc_html($tag['name']); ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+
             <h3 class="refservice-reference-title">
                 <?php echo esc_html($reference['name'] ?? ''); ?>
             </h3>
-            
-            <?php if (!empty($reference['description_short'])) : ?>
+
+            <?php if ('' !== $description_short) : ?>
                 <div class="refservice-reference-description">
-                    <?php echo wp_kses_post($reference['description_short']); ?>
+                    <?php echo wp_kses_post($description_short); ?>
                 </div>
             <?php endif; ?>
             

@@ -104,7 +104,7 @@ class RefService_Reference_Detail
         ob_start();
 
         // Render reference detail
-        $this->render_detail_html($reference, $company);
+        $this->render_detail_html($reference, $company, $detected_language);
 
         return ob_get_clean();
     }
@@ -130,10 +130,20 @@ class RefService_Reference_Detail
     }
 
     /**
-     * Render reference detail HTML
+     * Render reference detail HTML.
+     *
+     * The template gets $reference, $company, $wrapper_class, $company_color,
+     * $company_color_text, $labels (the company's category labels, or an
+     * empty array) and $language (the served language code).
+     *
+     * @param array  $reference Reference from the API.
+     * @param array  $company   Company from the API.
+     * @param string $language  Served language code.
      */
-    private function render_detail_html($reference, $company)
+    private function render_detail_html($reference, $company, $language = '')
     {
+        $labels = (isset($company['labels']) && is_array($company['labels'])) ? $company['labels'] : array();
+
         RefService_Display::get_instance()->enqueue_styles();
 
         $display_mode = get_option('refservice_display_mode', 'themed');
