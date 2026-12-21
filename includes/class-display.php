@@ -20,13 +20,6 @@ class RefService_Display
     private $api_client;
 
     /**
-     * Whether a list on this request renders a visitor's search (noindex).
-     *
-     * @var bool
-     */
-    private static $noindex = false;
-
-    /**
      * Get instance
      */
     public static function get_instance()
@@ -276,10 +269,6 @@ class RefService_Display
             $categories = array();
         }
 
-        if ('' !== $state->search()) {
-            self::$noindex = true;
-        }
-
         $this->enqueue_styles();
         $display_mode = get_option('refservice_display_mode', 'themed');
         list($company_color, $company_color_text) = $this->company_colors($company);
@@ -434,84 +423,24 @@ class RefService_Display
      * Add noindex to a page whose list shows a visitor's search. Filters
      * and paging stay indexable; a search makes thin, endless pages.
      *
-     * Block themes render the content before wp_head, so the flag set at
-     * render time is enough. Classic themes print wp_head first, so the
-     * queried post's content is scanned for lists in render order.
+     * Decided from the request alone, so it works however the list is
+     * placed (post content, widget, template) and on classic themes,
+     * which print wp_head before the content renders: any non-empty
+     * rs_q or rs<digits>_q query argument counts.
      *
      * @param array $robots Robots directives.
      * @return array
      */
     public function filter_wp_robots($robots)
     {
-        if (self::$noindex || $this->content_lists_have_search()) {
-            return wp_robots_no_robots($robots);
+        // Read-only navigation parameters: no nonce.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        foreach ($_GET as $key => $value) {
+            if (is_string($key) && preg_match('/^rs\d*_q$/', $key) && is_string($value) && '' !== trim(wp_unslash($value))) {
+                return wp_robots_no_robots($robots);
+            }
         }
         return $robots;
-    }
-
-    /**
-     * Whether a list in the queried post would render a visitor's search.
-     * Blocks render before shortcodes (do_blocks runs at the_content
-     * priority 9, do_shortcode at 11), so they take the first prefixes.
-     */
-    private function content_lists_have_search()
-    {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        if (empty($_GET) || !is_singular()) {
-            return false;
-        }
-        $post = get_queried_object();
-        if (!($post instanceof WP_Post) || '' === $post->post_content) {
-            return false;
-        }
-
-        $configs = array();
-        foreach ($this->find_blocks(parse_blocks($post->post_content)) as $attributes) {
-            // Block attributes have no panel yet: the block only takes a prefix.
-            $configs[] = self::normalize_config(array('filters' => !empty($attributes['showFilters'])));
-        }
-        if (preg_match_all('/' . get_shortcode_regex(array('refservice', 'refservice_references')) . '/', $post->post_content, $matches, PREG_SET_ORDER)) {
-            foreach ($matches as $match) {
-                if ('[' === $match[1] && ']' === $match[6]) {
-                    continue; // Escaped [[refservice]].
-                }
-                $atts = shortcode_parse_atts($match[3]);
-                $configs[] = self::normalize_config(is_array($atts) ? $atts : array());
-            }
-        }
-
-        foreach ($configs as $index => $config) {
-            if (empty($config['filters']) || empty($config['search'])) {
-                continue;
-            }
-            $config['prefix'] = RefService_List_State::prefix_for($index + 1);
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            $state = new RefService_List_State($config, $_GET);
-            if ('' !== $state->search()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Attributes of every references block, depth first in document order.
-     *
-     * @param array $blocks Parsed blocks.
-     * @return array[]
-     */
-    private function find_blocks(array $blocks)
-    {
-        $found = array();
-        foreach ($blocks as $block) {
-            if ('refservice/references' === $block['blockName']) {
-                $found[] = is_array($block['attrs']) ? $block['attrs'] : array();
-            }
-            if (!empty($block['innerBlocks'])) {
-                $found = array_merge($found, $this->find_blocks($block['innerBlocks']));
-            }
-        }
-        return $found;
     }
 
     /**
