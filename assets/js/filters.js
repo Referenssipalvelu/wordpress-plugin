@@ -21,6 +21,7 @@
   var i18n = settings.i18n || {};
   var SEARCH_DELAY = 400;
   var LONG_GROUP = 8;
+  var REQUEST_TIMEOUT = 10000;
   var OWN_SUFFIXES = ['q', 'sort', 'page', 'p', 's', 'c1', 'c2'];
 
   var canFetch = typeof window.fetch === 'function'
@@ -193,6 +194,10 @@
         }
       }
     }
+
+    for (i = 0; i < instance.groupSyncs.length; i++) {
+      instance.groupSyncs[i]();
+    }
   }
 
   /**
@@ -268,18 +273,91 @@
   }
 
   /**
+   * Move focus to the list's count (or the region when there is none).
+   */
+  function focusCount(instance) {
+    var count = instance.results.querySelector('.refservice-count');
+    var focusTarget = count || instance.results;
+    if (!count) {
+      focusTarget.setAttribute('tabindex', '-1');
+    }
+    focusTarget.focus();
+  }
+
+  /**
+   * Record the list's state in the history: this list's pairs from the
+   * server's canonical address, the other lists' pairs from the address as
+   * it is now (another list may have changed while this request ran).
+   *
+   * @param {Object}  instance The list.
+   * @param {Array}   own      This list's requested pairs (used when the server sent no address).
+   * @param {string}  serverUrl The `url` of the response.
+   * @param {boolean} search   A debounced search update: replaces the previous
+   *                           entry when that was one of this list's too.
+   */
+  function recordHistory(instance, own, serverUrl, search) {
+    var canonical = own;
+    if (typeof serverUrl === 'string' && serverUrl !== '') {
+      var query = serverUrl.indexOf('?') === -1 ? '' : serverUrl.substring(serverUrl.indexOf('?') + 1).split('#')[0];
+      var pairs = rawPairs(query);
+      canonical = [];
+      for (var i = 0; i < pairs.length; i++) {
+        if (isOwn(instance, pairs[i])) {
+          canonical.push(pairs[i]);
+        }
+      }
+    }
+    var address = targetAddress(splitLocation(instance).others, canonical);
+    var here = window.location.pathname + window.location.search;
+    var previous = window.history.state;
+    var state = { refservice: instance.prefix, search: !!search };
+
+    if (address === here) {
+      if (search !== (previous && previous.search)) {
+        window.history.replaceState(state, '', address);
+      }
+    } else if (search && previous && previous.refservice === instance.prefix && previous.search) {
+      window.history.replaceState(state, '', address);
+    } else {
+      window.history.pushState(state, '', address);
+    }
+
+    instance.current = splitLocation(instance).own.join('&');
+    instance.requested = instance.current;
+  }
+
+  /**
    * Load the list for an address.
    *
    * @param {Object}  instance The list.
    * @param {Array}   others   Pairs of the address that are not this list's.
    * @param {Array}   own      This list's pairs.
-   * @param {Object}  options  push: push the address; focus: move focus to the count.
+   * @param {Object}  options  push: record the address in the history;
+   *                           search: a debounced search update (see recordHistory);
+   *                           focus: move focus to the count.
    */
   function load(instance, others, own, options) {
     var target = targetAddress(others, own);
     var ownKey = own.join('&');
 
     if (ownKey === instance.requested) {
+      // Already shown or on its way: only honour an explicit focus request.
+      var inFlight = instance.timer !== null;
+      if (options.focus) {
+        if (inFlight) {
+          instance.pendingFocus = true;
+        } else {
+          focusCount(instance);
+        }
+      }
+      // An explicit apply ends a search session: the next pause starts a new entry.
+      if (options.push && !options.search) {
+        if (inFlight) {
+          instance.pendingSearch = false;
+        } else if (window.history.state && window.history.state.search && window.history.state.refservice === instance.prefix) {
+          window.history.replaceState({ refservice: instance.prefix, search: false }, '', window.location.pathname + window.location.search);
+        }
+      }
       return;
     }
 
@@ -291,11 +369,28 @@
     instance.requested = ownKey;
     instance.sequence++;
     var sequence = instance.sequence;
+    instance.pendingFocus = !!options.focus;
+    instance.pendingSearch = !!options.search;
 
     if (instance.controller) {
       instance.controller.abort();
     }
     instance.controller = typeof window.AbortController === 'function' ? new window.AbortController() : null;
+    if (instance.timer !== null) {
+      window.clearTimeout(instance.timer);
+    }
+    // A slow answer falls back to loading the page.
+    instance.timer = window.setTimeout(function () {
+      instance.timer = null;
+      if (sequence !== instance.sequence) {
+        return;
+      }
+      instance.sequence++;
+      if (instance.controller) {
+        instance.controller.abort();
+      }
+      window.location.href = target;
+    }, REQUEST_TIMEOUT);
 
     var endpoint = settings.endpoint;
     var url = endpoint + (endpoint.indexOf('?') === -1 ? '?' : '&')
@@ -310,6 +405,14 @@
 
     setBusy(instance, true);
 
+    function settle() {
+      instance.controller = null;
+      if (instance.timer !== null) {
+        window.clearTimeout(instance.timer);
+        instance.timer = null;
+      }
+    }
+
     function fail(error) {
       if (error && error.name === 'AbortError') {
         return;
@@ -317,6 +420,7 @@
       if (sequence !== instance.sequence) {
         return;
       }
+      settle();
       window.location.href = target;
     }
 
@@ -332,37 +436,30 @@
       if (!json || typeof json.html !== 'string') {
         throw new Error('bad response');
       }
-      instance.controller = null;
+      settle();
       setBusy(instance, false);
-      var count = swapResults(instance, json.html);
+      swapResults(instance, json.html);
       instance.current = ownKey;
       initCarousels(instance.results);
 
       if (options.push) {
-        var address = typeof json.url === 'string' && json.url !== '' ? json.url : target;
-        var here = window.location.pathname + window.location.search;
-        if (address !== here) {
-          window.history.pushState({ refservice: instance.prefix }, '', address);
-        }
+        recordHistory(instance, own, json.url, instance.pendingSearch);
       }
 
-      if (options.focus) {
-        var focusTarget = count || instance.results;
-        if (!count) {
-          focusTarget.setAttribute('tabindex', '-1');
-        }
-        focusTarget.focus();
+      if (instance.pendingFocus) {
+        instance.pendingFocus = false;
+        focusCount(instance);
       }
     })['catch'](fail);
   }
 
-  function applyForm(instance, focus) {
+  function applyForm(instance, focus, search) {
     if (instance.searchTimer !== null) {
       window.clearTimeout(instance.searchTimer);
       instance.searchTimer = null;
     }
     var parts = splitLocation(instance);
-    load(instance, parts.others, formPairs(instance), { push: true, focus: focus });
+    load(instance, parts.others, formPairs(instance), { push: true, focus: focus, search: !!search });
   }
 
   function applyPage(instance, page) {
@@ -391,9 +488,10 @@
 
   /**
    * Collapse a long group after LONG_GROUP items, with a toggle button.
-   * Starts expanded when a hidden item is ticked.
+   * Starts expanded when a hidden item is ticked, and expands again when
+   * back or forward ticks one (instance.groupSyncs, run by syncForm).
    */
-  function collapseGroup(fieldset, index) {
+  function collapseGroup(instance, fieldset, index) {
     var list = fieldset.querySelector('.refservice-filter-items');
     if (!list) {
       return;
@@ -407,13 +505,17 @@
       list.id = 'refservice-filter-items-' + index;
     }
 
-    var expanded = false;
-    for (var i = LONG_GROUP; i < items.length; i++) {
-      var box = items[i].querySelector('input[type="checkbox"]');
-      if (box && box.checked) {
-        expanded = true;
+    function hiddenItemChecked() {
+      for (var i = LONG_GROUP; i < items.length; i++) {
+        var box = items[i].querySelector('input[type="checkbox"]');
+        if (box && box.checked) {
+          return true;
+        }
       }
+      return false;
     }
+
+    var expanded = hiddenItemChecked();
 
     var button = document.createElement('button');
     button.type = 'button';
@@ -439,6 +541,13 @@
 
     list.parentNode.insertBefore(button, list.nextSibling);
     render();
+
+    instance.groupSyncs.push(function () {
+      if (!expanded && hiddenItemChecked()) {
+        expanded = true;
+        render();
+      }
+    });
   }
 
   function initInstance(wrapper, index) {
@@ -464,7 +573,11 @@
       requested: '',
       sequence: 0,
       controller: null,
-      searchTimer: null
+      timer: null,
+      pendingFocus: false,
+      pendingSearch: false,
+      searchTimer: null,
+      groupSyncs: []
     };
     for (var i = 0; i < OWN_SUFFIXES.length; i++) {
       instance.ownKeys.push(prefix + OWN_SUFFIXES[i]);
@@ -475,7 +588,7 @@
 
     var groups = form.querySelectorAll('.refservice-filter-group-long');
     for (i = 0; i < groups.length; i++) {
-      collapseGroup(groups[i], prefix + index + '-' + i);
+      collapseGroup(instance, groups[i], prefix + index + '-' + i);
     }
 
     var submit = form.querySelector('.refservice-filter-submit');
@@ -504,7 +617,7 @@
         }
         instance.searchTimer = window.setTimeout(function () {
           instance.searchTimer = null;
-          applyForm(instance, false);
+          applyForm(instance, false, true);
         }, SEARCH_DELAY);
       });
     }
