@@ -78,14 +78,14 @@ class RefService_Reference_Detail
         $company = $this->api_client->get_company();
         if (is_wp_error($company)) {
             $this->not_found = true;
-            return '<p class="refservice-error">' . esc_html($company->get_error_message()) . '</p>';
+            return '<p class="refservice-error">' . esc_html(RefService_Api_Client::error_message($company)) . '</p>';
         }
 
         // Get reference details
         $response = $this->api_client->get_reference(intval($reference_id), $api_params);
         if (is_wp_error($response)) {
             $this->not_found = true;
-            return '<p class="refservice-error">' . esc_html($response->get_error_message()) . '</p>';
+            return '<p class="refservice-error">' . esc_html(RefService_Api_Client::error_message($response)) . '</p>';
         }
 
         $reference = isset($response['data']) ? $response['data'] : null;

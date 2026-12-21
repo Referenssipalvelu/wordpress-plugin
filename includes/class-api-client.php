@@ -15,6 +15,22 @@ class RefService_Api_Client
     const CACHE_KEYS_OPTION = 'refservice_cache_keys';
 
     /**
+     * Prefix of the long-lived copy of each successful response, served when
+     * the API is rate limited, failing or unreachable.
+     */
+    const STALE_PREFIX = 'refservice_stale_';
+
+    /**
+     * Most keys kept in the registry before expired ones are pruned.
+     */
+    const CACHE_KEYS_CAP = 200;
+
+    /**
+     * Longest cache lifetime of a searched list, in seconds.
+     */
+    const SEARCH_CACHE_TTL = 300;
+
+    /**
      * Single instance
      */
     private static $instance = null;
@@ -33,6 +49,11 @@ class RefService_Api_Client
      * Cache duration in minutes
      */
     private $cache_duration;
+
+    /**
+     * Whether the last request() returned a stale copy.
+     */
+    private $last_stale = false;
 
     /**
      * Get instance
@@ -57,9 +78,16 @@ class RefService_Api_Client
 
     /**
      * Make API request
+     *
+     * @param string   $endpoint Path under the API base, e.g. 'references'.
+     * @param array    $params   Query parameters.
+     * @param int|null $ttl      Fresh cache lifetime in seconds; null uses the cache duration option.
+     * @return array|WP_Error
      */
-    private function request($endpoint, $params = array())
+    private function request($endpoint, $params = array(), $ttl = null)
     {
+        $this->last_stale = false;
+
         if (empty($this->api_key)) {
             return new WP_Error('no_api_key', __('API key is not configured.', 'refservice-references'));
         }
@@ -72,17 +100,26 @@ class RefService_Api_Client
 
         // Check cache (key includes the API key so switching keys never
         // serves data cached for a different key/company)
-        $cache_key = 'refservice_' . md5($url . '|' . $this->api_key);
+        $hash = md5($url . '|' . $this->api_key);
+        $cache_key = 'refservice_' . $hash;
+        $stale_key = self::STALE_PREFIX . $hash;
         $cached = get_transient($cache_key);
         if (false !== $cached) {
             // Negative cache hit: reconstruct the WP_Error without hitting the network
             if (is_array($cached) && !empty($cached['__refservice_error'])) {
-                $error_data = isset($cached['status']) ? array('status' => $cached['status']) : '';
-                return new WP_Error(
+                $error_data = '';
+                if (isset($cached['status'])) {
+                    $error_data = array(
+                        'status' => $cached['status'],
+                        'error' => isset($cached['error']) ? $cached['error'] : '',
+                    );
+                }
+                $error = new WP_Error(
                     isset($cached['code']) ? $cached['code'] : 'api_error',
                     isset($cached['message']) ? $cached['message'] : __('API request failed.', 'refservice-references'),
                     $error_data
                 );
+                return !empty($cached['stale_ok']) ? $this->stale_or_error($stale_key, $error) : $error;
             }
             return $cached;
         }
@@ -111,8 +148,8 @@ class RefService_Api_Client
                 error_log('RefService wp_remote_get Error: ' . $response->get_error_message());
                 error_log('RefService Request URL: ' . $url);
             }
-            $this->cache_error($cache_key, $response->get_error_code(), $response->get_error_message());
-            return $response;
+            $this->cache_error($cache_key, $response->get_error_code(), $response->get_error_message(), null, '', $this->error_cache_ttl(), true);
+            return $this->stale_or_error($stale_key, $response);
         }
 
         $status_code = wp_remote_retrieve_response_code($response);
@@ -126,15 +163,28 @@ class RefService_Api_Client
         }
 
         if ($status_code !== 200) {
-            $error_data = json_decode($body, true);
-            $error_message = isset($error_data['message']) 
-                ? $error_data['message'] 
-                : __('API request failed.', 'refservice-references');
+            // Every API error is JSON shaped {error, message}.
+            $error_body = json_decode($body, true);
+            $error_label = (is_array($error_body) && isset($error_body['error']) && is_string($error_body['error']))
+                ? $error_body['error']
+                : '';
+            if (is_array($error_body) && isset($error_body['message']) && is_string($error_body['message']) && $error_body['message'] !== '') {
+                $error_message = $error_body['message'];
+            } elseif ($error_label !== '') {
+                $error_message = $error_label;
+            } else {
+                $error_message = __('API request failed.', 'refservice-references');
+            }
             if (defined('WP_DEBUG') && WP_DEBUG) {
                 error_log('RefService API Error Response (first 300 chars): ' . substr($body, 0, 300));
             }
-            $this->cache_error($cache_key, 'api_error', $error_message, $status_code);
-            return new WP_Error('api_error', $error_message, array('status' => $status_code));
+
+            // Rate limits and server errors are temporary: serve the stale copy.
+            $is_temporary = 429 === (int) $status_code || (int) $status_code >= 500;
+            $error_ttl = 429 === (int) $status_code ? $this->retry_after_ttl($response) : $this->error_cache_ttl();
+            $this->cache_error($cache_key, 'api_error', $error_message, $status_code, $error_label, $error_ttl, $is_temporary);
+            $error = new WP_Error('api_error', $error_message, array('status' => $status_code, 'error' => $error_label));
+            return $is_temporary ? $this->stale_or_error($stale_key, $error) : $error;
         }
 
         $data = json_decode($body, true);
@@ -144,29 +194,89 @@ class RefService_Api_Client
                 error_log('RefService Response Body (first 300 chars): ' . substr($body, 0, 300));
             }
             $error_message = __('Invalid JSON response from API.', 'refservice-references');
-            $this->cache_error($cache_key, 'json_error', $error_message, $status_code);
+            $this->cache_error($cache_key, 'json_error', $error_message, $status_code, '', $this->error_cache_ttl(), false);
             return new WP_Error('json_error', $error_message);
         }
 
-        // Cache successful response
-        $this->set_cached($cache_key, $data, $this->cache_duration * MINUTE_IN_SECONDS);
+        // Cache successful response, plus a long-lived copy for outages
+        $fresh_ttl = null === $ttl ? $this->cache_duration * MINUTE_IN_SECONDS : (int) $ttl;
+        $this->set_cached($cache_key, $data, $fresh_ttl);
+        $stale_ttl = (int) apply_filters('refservice_stale_ttl', 7 * DAY_IN_SECONDS);
+        if ($stale_ttl > 0) {
+            $this->set_cached($stale_key, $data, $stale_ttl);
+        }
 
         return $data;
     }
 
     /**
+     * Return the stale copy under $stale_key when there is one (and flag the
+     * response as stale), otherwise the error.
+     *
+     * @param string   $stale_key Transient key of the stale copy.
+     * @param WP_Error $error     Error to return when there is no stale copy.
+     * @return array|WP_Error
+     */
+    private function stale_or_error($stale_key, $error)
+    {
+        $stale = get_transient($stale_key);
+        if (false !== $stale && is_array($stale)) {
+            $this->last_stale = true;
+            return $stale;
+        }
+        return $error;
+    }
+
+    /**
+     * Lifetime of a negative-cache entry, in seconds.
+     */
+    private function error_cache_ttl()
+    {
+        return max(1, (int) apply_filters('refservice_error_cache_ttl', 60));
+    }
+
+    /**
+     * Lifetime of a negative-cache entry after a 429: the Retry-After seconds,
+     * capped by the refservice_max_retry_after filter, else the error TTL.
+     *
+     * @param array $response wp_remote_get() response.
+     */
+    private function retry_after_ttl($response)
+    {
+        $retry_after = wp_remote_retrieve_header($response, 'retry-after');
+        if (is_array($retry_after)) {
+            $retry_after = reset($retry_after);
+        }
+        $retry_after = is_string($retry_after) ? trim($retry_after) : '';
+        if ($retry_after === '' || !ctype_digit($retry_after) || (int) $retry_after < 1) {
+            return $this->error_cache_ttl();
+        }
+        $max = max(1, (int) apply_filters('refservice_max_retry_after', 300));
+        return min((int) $retry_after, $max);
+    }
+
+    /**
      * Cache an error marker so failed requests are not retried on every page
      * view (negative caching).
+     *
+     * @param string      $cache_key Fresh transient key.
+     * @param string      $code      WP_Error code.
+     * @param string      $message   Error message.
+     * @param int|null    $status    HTTP status, null for transport errors.
+     * @param string      $label     The API's `error` field.
+     * @param int         $ttl       Lifetime in seconds.
+     * @param bool        $stale_ok  Whether a stale copy may be served instead.
      */
-    private function cache_error($cache_key, $code, $message, $status = null)
+    private function cache_error($cache_key, $code, $message, $status, $label, $ttl, $stale_ok)
     {
         $marker = array(
             '__refservice_error' => true,
             'code' => $code,
             'message' => $message,
             'status' => $status,
+            'error' => $label,
+            'stale_ok' => (bool) $stale_ok,
         );
-        $ttl = (int) apply_filters('refservice_error_cache_ttl', 60);
         $this->set_cached($cache_key, $marker, $ttl);
     }
 
@@ -187,7 +297,7 @@ class RefService_Api_Client
             // adds an entry, so without this the registry grows unbounded on
             // sites with many shortcode/filter variations. Dropping keys whose
             // transient has expired keeps it at the working set.
-            if (count($keys) >= 50) {
+            if (count($keys) >= self::CACHE_KEYS_CAP) {
                 $keys = array_values(array_filter($keys, function ($key) {
                     return false !== get_transient($key);
                 }));
@@ -207,10 +317,73 @@ class RefService_Api_Client
 
     /**
      * Get references
+     *
+     * Passes filters, language, search, match, sort, direction, page,
+     * per_page and limit through. limit is dropped when page or per_page is
+     * present: the API answers 422 to the combination. A searched list is
+     * cached for at most five minutes.
+     *
+     * @param array $params        Query parameters.
+     * @param bool  $visitor_query Whether the parameters come from a visitor's query string.
+     * @return array|WP_Error
      */
-    public function get_references($params = array())
+    public function get_references(array $params = array(), bool $visitor_query = false)
     {
-        return $this->request('references', $params);
+        if (isset($params['page']) || isset($params['per_page'])) {
+            unset($params['limit']);
+        }
+
+        $ttl = null;
+        if (isset($params['search']) && trim((string) $params['search']) !== '') {
+            $ttl = min($this->cache_duration * MINUTE_IN_SECONDS, self::SEARCH_CACHE_TTL);
+        }
+
+        return $this->request('references', $params, $ttl);
+    }
+
+    /**
+     * Get the filter panel groups: products, services and switched-on custom
+     * categories with their labels and reference counts.
+     *
+     * @param array $params Query parameters (language).
+     * @return array|WP_Error
+     */
+    public function get_categories(array $params = array())
+    {
+        return $this->request('categories', $params);
+    }
+
+    /**
+     * Whether the last request returned a stale copy because the API was
+     * rate limited, failing or unreachable.
+     */
+    public function last_response_was_stale(): bool
+    {
+        return $this->last_stale;
+    }
+
+    /**
+     * Whether the current viewer may see the API's own error messages.
+     */
+    public static function is_admin_viewer(): bool
+    {
+        return current_user_can('manage_options');
+    }
+
+    /**
+     * The text to show for an API error: the API's message for admins, a
+     * generic text for everyone else.
+     *
+     * @param WP_Error $error The error.
+     */
+    public static function error_message(WP_Error $error): string
+    {
+        $generic = __('References are unavailable right now.', 'refservice-references');
+        if (!self::is_admin_viewer()) {
+            return $generic;
+        }
+        $message = $error->get_error_message();
+        return $message !== '' ? $message : $generic;
     }
 
     /**

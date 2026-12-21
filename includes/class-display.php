@@ -132,7 +132,7 @@ class RefService_Display
         // Get company info
         $company = $this->api_client->get_company();
         if (is_wp_error($company)) {
-            return '<p class="refservice-error">' . esc_html($company->get_error_message()) . '</p>';
+            return '<p class="refservice-error">' . esc_html(RefService_Api_Client::error_message($company)) . '</p>';
         }
 
         // Get references
@@ -143,7 +143,7 @@ class RefService_Display
                 error_log('RefService API Error: ' . $response->get_error_message());
                 error_log('RefService API Error Code: ' . $response->get_error_code());
             }
-            return '<p class="refservice-error">' . esc_html($response->get_error_message()) . '</p>';
+            return '<p class="refservice-error">' . esc_html(RefService_Api_Client::error_message($response)) . '</p>';
         }
 
         $references = isset($response['data']) ? $response['data'] : array();
