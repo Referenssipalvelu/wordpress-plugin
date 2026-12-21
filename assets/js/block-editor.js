@@ -149,6 +149,8 @@
         var nameCounts = {};
         var labels = [];
         var idByLabel = {};
+        var idByFolded = {};
+        var foldedCounts = {};
         var labelById = {};
 
         items.forEach(function(item) {
@@ -160,12 +162,29 @@
             var id = String(item.id);
             var name = String(item.name);
             var label = nameCounts[name] > 1 ? name + ' (#' + id + ')' : name;
+            var folded = foldLabel(label);
             labels.push(label);
             idByLabel[label] = id;
             labelById[id] = label;
+            foldedCounts[folded] = (foldedCounts[folded] || 0) + 1;
+            idByFolded[folded] = id;
         });
 
-        return { labels: labels, idByLabel: idByLabel, labelById: labelById };
+        // A case-insensitive match is used only when it names one item.
+        Object.keys(foldedCounts).forEach(function(folded) {
+            if (foldedCounts[folded] > 1) {
+                delete idByFolded[folded];
+            }
+        });
+
+        return { labels: labels, idByLabel: idByLabel, idByFolded: idByFolded, labelById: labelById };
+    }
+
+    /**
+     * A label for case-insensitive lookup: trimmed and lower-cased.
+     */
+    function foldLabel(text) {
+        return String(text).trim().toLowerCase();
     }
 
     /**
@@ -191,6 +210,8 @@
                     var id = '';
                     if (hasOwn.call(lookup.idByLabel, text)) {
                         id = lookup.idByLabel[text];
+                    } else if (hasOwn.call(lookup.idByFolded, foldLabel(text))) {
+                        id = lookup.idByFolded[foldLabel(text)];
                     } else if (/^\d+$/.test(text.trim())) {
                         id = text.trim();
                     }

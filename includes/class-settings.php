@@ -226,11 +226,12 @@ class RefService_Settings
 
     /**
      * Sanitize the page size of lists with visitor filters: an integer
-     * clamped to 1..50 (the API's per_page range), 12 when empty.
+     * clamped to 1..50 (the API's per_page range), 12 when empty or not
+     * a number.
      */
     public function sanitize_per_page($value)
     {
-        if ('' === $value || null === $value || !is_scalar($value)) {
+        if ('' === $value || null === $value || !is_scalar($value) || !is_numeric(trim((string) $value))) {
             return 12;
         }
         return max(1, min(50, intval($value)));
