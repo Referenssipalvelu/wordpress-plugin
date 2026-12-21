@@ -50,6 +50,26 @@
     margin-bottom: 16px;
 }
 
+/* Id pickers and text fields in the sidebar's Filter Settings panel. */
+.refservice-block-id-field {
+    margin-bottom: 16px;
+}
+
+.refservice-block-id-field .components-form-token-field__input-container {
+    margin-bottom: 0;
+}
+
+/* Filter group checkboxes in the sidebar's Visitor filters panel. */
+.refservice-block-groups {
+    margin: 0 0 16px;
+    padding: 0;
+    border: 0;
+}
+
+.refservice-block-groups .components-checkbox-control {
+    margin-bottom: 8px;
+}
+
 .refservice-block-editor .components-base-control__help {
     margin-top: 4px;
     font-size: 12px;

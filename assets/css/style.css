@@ -102,6 +102,34 @@
     margin-bottom: 0.75rem;
 }
 
+/* Product, service and custom category tags (cards and detail page) */
+.refservice-reference-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    list-style: none;
+    margin: 0 0 0.75rem 0;
+    padding: 0;
+}
+
+.refservice-tag {
+    display: inline-block;
+    margin: 0;
+    padding: 0.125rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.6;
+    color: var(--refservice-color, #000);
+    border: 1px solid var(--refservice-color, #000);
+    border-radius: 999px;
+}
+
+.refservice-tag-custom_category_1,
+.refservice-tag-custom_category_2 {
+    color: var(--refservice-text-light, #666);
+    border-color: var(--refservice-border, #ddd);
+}
+
 .refservice-reference-title {
     font-size: 1.25rem;
     font-weight: 700;
@@ -468,6 +496,113 @@
     text-decoration: underline;
 }
 
+.refservice-detail-seller p.refservice-detail-contact-role {
+    margin-top: -0.25rem;
+    font-size: 0.9375rem;
+}
+
+/* Detail page: tags grouped under the company's labels */
+.refservice-detail-tags {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.refservice-detail-tag-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
+.refservice-detail-tag-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--refservice-text-light, #666);
+}
+
+.refservice-detail-tag-label::after {
+    content: ":";
+}
+
+.refservice-detail-tags .refservice-reference-tags {
+    margin: 0;
+}
+
+/* Reviews */
+.refservice-detail-reviews {
+    padding: 2rem;
+    border-top: 1px solid var(--refservice-border, #eee);
+}
+
+.refservice-detail-reviews h2 {
+    font-size: 1.5rem;
+    margin: 0 0 1rem 0;
+    color: var(--refservice-text, #333);
+}
+
+.refservice-review {
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--refservice-border, #eee);
+}
+
+.refservice-review:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.refservice-review-stars {
+    font-size: 1.125rem;
+    line-height: 1;
+    letter-spacing: 2px;
+    color: var(--refservice-color, #000);
+    margin-bottom: 0.5rem;
+}
+
+.refservice-review-star-empty {
+    opacity: 0.35;
+}
+
+.refservice-review-text {
+    margin: 0 0 0.75rem 0;
+    padding: 0;
+    border: 0;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--refservice-text, #333);
+}
+
+.refservice-review-text p {
+    margin: 0;
+}
+
+.refservice-review-author {
+    margin: 0 0 0.25rem 0;
+    font-weight: 600;
+    color: var(--refservice-text, #333);
+}
+
+.refservice-review-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--refservice-text-light, #666);
+}
+
+.refservice-review-verified {
+    font-weight: 600;
+    color: var(--refservice-color, #000);
+}
+
+.refservice-review-number {
+    font-size: 0.75rem;
+    opacity: 0.8;
+}
+
 .refservice-detail-footer {
     padding: 1.5rem 2rem;
     border-top: 1px solid var(--refservice-border, #eee);
@@ -490,6 +625,7 @@
     .refservice-detail-header,
     .refservice-detail-description,
     .refservice-detail-gallery,
+    .refservice-detail-reviews,
     .refservice-detail-seller {
         padding: 1.5rem;
     }
@@ -500,6 +636,218 @@
 
     .refservice-detail-gallery-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* Visitor panel: search, filters, sort and paging */
+.refservice-list {
+    --refservice-spacing: 2rem;
+    --refservice-border-radius: 8px;
+    --refservice-bg: #fff;
+    --refservice-text: #333;
+    --refservice-text-light: #666;
+    --refservice-border: #eee;
+    margin: var(--refservice-spacing, 2rem) 0;
+}
+
+.refservice-list .refservice-references {
+    margin-top: 0;
+}
+
+.refservice-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.25rem;
+    margin-bottom: var(--refservice-spacing, 2rem);
+    background: var(--refservice-bg, #fff);
+    border: 1px solid var(--refservice-border, #eee);
+    border-radius: var(--refservice-border-radius, 8px);
+    color: var(--refservice-text, #333);
+}
+
+.refservice-filter-label,
+.refservice-filter-legend {
+    display: block;
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-bottom: 0.5rem;
+    padding: 0;
+}
+
+.refservice-filter-search input[type="search"],
+.refservice-filter-sort select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font: inherit;
+    background: #fff;
+    color: inherit;
+}
+
+.refservice-filter-group {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.refservice-filter-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.refservice-filter-item label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+
+.refservice-filter-item input[type="checkbox"] {
+    margin: 0.2em 0 0;
+    accent-color: var(--refservice-color, #000);
+}
+
+.refservice-filter-item-hidden {
+    display: none;
+}
+
+.refservice-filter-toggle {
+    margin-top: 0.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--refservice-text, #333);
+    font: inherit;
+    font-size: 0.9rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.refservice-filter-toggle:hover,
+.refservice-filter-toggle:focus {
+    color: var(--refservice-color, #000);
+}
+
+.refservice-filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+}
+
+.refservice-js-hidden {
+    display: none;
+}
+
+.refservice-results.refservice-loading {
+    opacity: 0.5;
+    transition: opacity 0.15s ease;
+}
+
+.refservice-count:focus {
+    outline: 2px solid var(--refservice-color, #000);
+    outline-offset: 2px;
+}
+
+.refservice-filter-submit {
+    padding: 0.6rem 1.25rem;
+    border: 0;
+    border-radius: 4px;
+    background: var(--refservice-color, #000);
+    color: var(--refservice-color-text, #fff);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.refservice-filter-submit:hover,
+.refservice-filter-submit:focus {
+    opacity: 0.85;
+}
+
+.refservice-clear-filters {
+    color: var(--refservice-text-light, #666);
+    text-decoration: underline;
+}
+
+.refservice-count {
+    margin: 0 0 1rem;
+    color: var(--refservice-text-light, #666);
+    font-size: 0.95rem;
+}
+
+.refservice-notice {
+    padding: 0.75rem 1rem;
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 4px;
+    color: #856404;
+    margin: 0 0 1rem;
+}
+
+.refservice-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.4rem;
+    margin: var(--refservice-spacing, 2rem) 0 0;
+}
+
+.refservice-page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    padding: 0 0.75rem;
+    box-sizing: border-box;
+    border: 1px solid var(--refservice-border, #eee);
+    border-radius: 4px;
+    color: var(--refservice-text, #333);
+    text-decoration: none;
+    background: var(--refservice-bg, #fff);
+}
+
+a.refservice-page:hover,
+a.refservice-page:focus {
+    border-color: var(--refservice-color, #000);
+}
+
+.refservice-page-current {
+    background: var(--refservice-color, #000);
+    border-color: var(--refservice-color, #000);
+    color: var(--refservice-color-text, #fff);
+    font-weight: 600;
+}
+
+.refservice-page-gap {
+    border-color: transparent;
+    background: transparent;
+}
+
+/* Panel beside the list on wide screens (not for the carousel) */
+@media (min-width: 960px) {
+    .refservice-list-layout-grid,
+    .refservice-list-layout-list {
+        display: grid;
+        grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+        gap: var(--refservice-spacing, 2rem);
+        align-items: start;
+    }
+
+    .refservice-list-layout-grid .refservice-filters,
+    .refservice-list-layout-list .refservice-filters {
+        margin-bottom: 0;
     }
 }
 

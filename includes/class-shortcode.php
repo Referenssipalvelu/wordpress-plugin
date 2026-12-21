@@ -51,6 +51,15 @@ class RefService_Shortcode
             'custom_category_2' => '',
             'columns' => '3',
             'language' => '',
+            // Visitor panel (off by default, so existing embeds are unchanged).
+            'filters' => 'false',
+            'search' => 'true',
+            'sort_control' => 'true',
+            'filter_groups' => 'all',
+            'match' => 'any',
+            'per_page' => get_option('refservice_default_per_page', 12),
+            'show_tags' => 'true',
+            'default_sort' => 'date_desc',
         ), $atts, 'refservice');
 
         // Get display instance

@@ -3,7 +3,7 @@
  * Plugin Name: Referenssipalvelu References
  * Plugin URI: https://referenssipalvelu.fi
  * Description: Display your company references from Referenssipalvelu on your WordPress website. Lightweight plugin that integrates with your Referenssipalvelu account.
- * Version: 2.0.1
+ * Version: 3.0.0
  * Author: Inmedia Systems Oy
  * Author URI: https://inmedia.fi
  * License: GPL v2 or later
@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('REFSERVICE_PLUGIN_VERSION', '2.0.1');
+define('REFSERVICE_PLUGIN_VERSION', '3.0.0');
 define('REFSERVICE_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('REFSERVICE_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('REFSERVICE_PLUGIN_BASENAME', plugin_basename(__FILE__));
@@ -98,12 +98,17 @@ class RefService_References
     {
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-settings.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-api-client.php';
+        require_once REFSERVICE_PLUGIN_DIR . 'includes/class-visitor-budget.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-language.php';
+        require_once REFSERVICE_PLUGIN_DIR . 'includes/class-reference-fields.php';
+        require_once REFSERVICE_PLUGIN_DIR . 'includes/class-list-state.php';
+        require_once REFSERVICE_PLUGIN_DIR . 'includes/class-filter-panel.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-shortcode.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-display.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-reference-detail.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-routing.php';
-        
+        require_once REFSERVICE_PLUGIN_DIR . 'includes/class-rest.php';
+
         // Load blocks if Gutenberg is available
         if (function_exists('register_block_type')) {
             require_once REFSERVICE_PLUGIN_DIR . 'includes/blocks/references-block.php';
@@ -123,6 +128,9 @@ class RefService_References
 
         // Initialize display
         RefService_Display::get_instance();
+
+        // Initialize REST routes (registered on rest_api_init, which runs after init)
+        RefService_Rest::get_instance();
 
         // Initialize blocks
         if (function_exists('register_block_type')) {

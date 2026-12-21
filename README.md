@@ -7,7 +7,21 @@ on your WordPress website. The plugin fetches references, products, and services
 your Referenssipalvelu account over its public API and renders them in grid, list, or
 carousel layouts — as a Gutenberg block or via the `[refservice]` shortcode.
 
-Requires WordPress 5.9+ and PHP 7.4+. See `readme.txt` for full feature and FAQ details.
+Requires WordPress 5.9+ and PHP 7.4+. See `readme.txt` for the full shortcode reference,
+FAQ and changelog.
+
+## What's new in 3.0.0
+
+- **Visitor filters:** with `[refservice filters="true"]` (or "Show visitor filters" in the
+  block) your visitors search, filter by product, service and custom category, sort and
+  page the list. Works without JavaScript; with it, the list updates in place and the
+  address follows the view.
+- **Richer cards and detail page:** every product, service and category as tags on cards,
+  reviews and the contact person's role on the detail page, your company's own labels in
+  the served language, and descriptions rendered as HTML (no more raw Markdown).
+- **Easier editing:** the block picks products, services and categories by name.
+- **Resilient:** when the API is rate limited or down, the last good copy is shown, and a
+  site-wide budget keeps visitor queries from using up your API rate limit.
 
 ## Installation
 

@@ -20,6 +20,7 @@ delete_option('refservice_api_key');
 delete_option('refservice_api_endpoint');
 delete_option('refservice_cache_duration');
 delete_option('refservice_default_limit');
+delete_option('refservice_default_per_page');
 delete_option('refservice_default_layout');
 delete_option('refservice_display_mode');
 delete_option('refservice_custom_css');

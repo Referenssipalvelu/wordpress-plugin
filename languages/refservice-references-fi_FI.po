@@ -2,10 +2,11 @@
 # This file is distributed under the same license as the RefService References plugin.
 msgid ""
 msgstr ""
-"Project-Id-Version: Referenssipalvelu References 2.0.0\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-07-07 20:02+0300\n"
-"PO-Revision-Date: 2026-07-07 20:06+0300\n"
+"Project-Id-Version: Referenssipalvelu References 3.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/refservice-"
+"references\n"
+"POT-Creation-Date: 2026-12-21T10:50:45+00:00\n"
+"PO-Revision-Date: 2026-12-21 13:00+0200\n"
 "Last-Translator: RefService <support@refservice.com>\n"
 "Language-Team: Finnish\n"
 "Language: fi_FI\n"
@@ -14,443 +15,720 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: includes/class-api-client.php:64
+#. Plugin Name of the plugin
+#: includes/class-settings.php:63 assets/js/block-editor.js:345
+msgid "Referenssipalvelu References"
+msgstr "Referenssipalvelu-referenssit"
+
+#. Plugin URI of the plugin
+msgid "https://referenssipalvelu.fi"
+msgstr ""
+
+#. Description of the plugin
+msgid ""
+"Display your company references from Referenssipalvelu on your WordPress "
+"website. Lightweight plugin that integrates with your Referenssipalvelu "
+"account."
+msgstr ""
+"Näytä yrityksesi referenssit Referenssipalvelusta WordPress-sivustollasi. "
+"Kevyt lisäosa, joka toimii yhdessä Referenssipalvelu-tilisi kanssa."
+
+#. Author of the plugin
+msgid "Inmedia Systems Oy"
+msgstr ""
+
+#. Author URI of the plugin
+msgid "https://inmedia.fi"
+msgstr ""
+
+#: includes/class-api-client.php:95
 msgid "API key is not configured."
 msgstr "API-avainta ei ole määritetty."
 
-#: includes/class-api-client.php:83 includes/class-api-client.php:132
+#: includes/class-api-client.php:122 includes/class-api-client.php:188
 msgid "API request failed."
 msgstr "API-pyyntö epäonnistui."
 
-#: includes/class-api-client.php:146
+#: includes/class-api-client.php:135 includes/class-display.php:352
+msgid "Filtering is busy right now, try again in a moment."
+msgstr "Suodatus on nyt ruuhkainen, kokeile hetken päästä uudelleen."
+
+#: includes/class-api-client.php:208
 msgid "Invalid JSON response from API."
 msgstr "Virheellinen JSON-vastaus API:sta."
 
-#: includes/class-display.php:135
+#: includes/class-api-client.php:471
+msgid "References are unavailable right now."
+msgstr "Referenssit eivät ole juuri nyt saatavilla."
+
+#: includes/class-display.php:92
+msgid "Show all"
+msgstr "Näytä kaikki"
+
+#: includes/class-display.php:93
+msgid "Show fewer"
+msgstr "Näytä vähemmän"
+
+#: includes/class-display.php:94
+msgid "Loading references…"
+msgstr "Ladataan referenssejä…"
+
+#: includes/class-display.php:261 includes/class-display.php:393
 msgid "No references found."
 msgstr "Referenssejä ei löytynyt."
 
-#: includes/class-display.php:187
+#. translators: %d: number of references
+#: includes/class-display.php:377
+msgid "%d reference"
+msgid_plural "%d references"
+msgstr[0] "%d referenssi"
+msgstr[1] "%d referenssiä"
+
+#: includes/class-display.php:388
+msgid "No references match these filters."
+msgstr "Valintojasi vastaavia referenssejä ei löytynyt."
+
+#: includes/class-display.php:389 includes/class-filter-panel.php:63
+msgid "Clear filters"
+msgstr "Tyhjennä suodattimet"
+
+#: includes/class-display.php:412
+msgid "Pages"
+msgstr "Sivut"
+
+#: includes/class-display.php:414 includes/class-display.php:537
 msgid "Previous"
 msgstr "Edellinen"
 
-#: includes/class-display.php:190
+#: includes/class-display.php:426 includes/class-display.php:540
 msgid "Next"
 msgstr "Seuraava"
 
-#: includes/class-display.php:285
+#: includes/class-display.php:652
 msgid "Read More"
 msgstr "Lue lisää"
+
+#: includes/class-filter-panel.php:39
+msgid "Search references"
+msgstr "Hae referenssejä"
+
+#: includes/class-filter-panel.php:52
+msgid "Sort"
+msgstr "Järjestys"
+
+#: includes/class-filter-panel.php:62
+msgid "Show references"
+msgstr "Näytä referenssit"
+
+#: includes/class-filter-panel.php:78 assets/js/block-editor.js:483
+msgid "Newest first"
+msgstr "Uusimmat ensin"
+
+#: includes/class-filter-panel.php:79 assets/js/block-editor.js:484
+msgid "Oldest first"
+msgstr "Vanhimmat ensin"
+
+#: includes/class-filter-panel.php:80 assets/js/block-editor.js:485
+msgid "Customer A to Z"
+msgstr "Asiakas A:sta Ö:hön"
+
+#: includes/class-filter-panel.php:81 assets/js/block-editor.js:486
+msgid "Customer Z to A"
+msgstr "Asiakas Ö:stä A:han"
+
+#: includes/class-filter-panel.php:93 templates/reference-detail.php:32
+#: assets/js/block-editor.js:45
+msgid "Products"
+msgstr "Tuotteet"
+
+#: includes/class-filter-panel.php:94 templates/reference-detail.php:34
+#: assets/js/block-editor.js:47
+msgid "Services"
+msgstr "Palvelut"
+
+#: includes/class-filter-panel.php:95 assets/js/block-editor.js:49
+msgid "Category 1"
+msgstr "Kategoria 1"
+
+#: includes/class-filter-panel.php:96 assets/js/block-editor.js:51
+msgid "Category 2"
+msgstr "Kategoria 2"
 
 #: includes/class-reference-detail.php:66
 msgid "Reference ID is required."
 msgstr "Referenssin ID vaaditaan."
 
-#: includes/class-reference-detail.php:94
+#: includes/class-reference-detail.php:91
+#: includes/class-reference-detail.php:99
 msgid "Reference not found."
 msgstr "Referenssiä ei löytynyt."
+
+#: includes/class-rest.php:210
+msgid "This list can not be loaded. Reload the page."
+msgstr "Listaa ei voi ladata. Lataa sivu uudelleen."
 
 #: includes/class-settings.php:62
 msgid "Referenssipalvelu References Settings"
 msgstr "Referenssipalvelu-referenssien asetukset"
 
-#: includes/class-settings.php:63 assets/js/block-editor.js:12
-msgid "Referenssipalvelu References"
-msgstr "Referenssipalvelu-referenssit"
-
-#: includes/class-settings.php:102
+#: includes/class-settings.php:105
 msgid "API Configuration"
 msgstr "API-asetukset"
 
-#: includes/class-settings.php:109
+#: includes/class-settings.php:112
 msgid "API Key"
 msgstr "API-avain"
 
-#: includes/class-settings.php:117
+#: includes/class-settings.php:120
 msgid "API Endpoint URL"
 msgstr "API-päätepisteen URL"
 
-#: includes/class-settings.php:125
+#: includes/class-settings.php:128
 msgid "Cache Duration (minutes)"
 msgstr "Välimuistin kesto (minuutteina)"
 
-#: includes/class-settings.php:133
+#: includes/class-settings.php:136
 msgid "Default References Limit"
 msgstr "Oletusreferenssien raja"
 
-#: includes/class-settings.php:141
+#: includes/class-settings.php:144
+msgid "References per Page (visitor filters)"
+msgstr "Referenssejä sivulla (kävijän suodattimet)"
+
+#: includes/class-settings.php:152
 msgid "Default Layout"
 msgstr "Oletusasettelu"
 
-#: includes/class-settings.php:150 assets/js/block-editor.js:56
+#: includes/class-settings.php:161 assets/js/block-editor.js:443
 msgid "Display Settings"
 msgstr "Näyttöasetukset"
 
-#: includes/class-settings.php:157
+#: includes/class-settings.php:168
 msgid "Display Mode"
 msgstr "Näyttötila"
 
-#: includes/class-settings.php:165
+#: includes/class-settings.php:176
 msgid "Custom CSS"
 msgstr "Mukautettu CSS"
 
-#: includes/class-settings.php:173
+#: includes/class-settings.php:184
 msgid "Reference Detail URL Pattern"
 msgstr "Referenssin lisätietosivun URL-malli"
 
-#: includes/class-settings.php:248
+#: includes/class-settings.php:271
 msgid "Configure your Referenssipalvelu API connection below."
 msgstr "Määritä Referenssipalvelun API-yhteys alla."
 
-#: includes/class-settings.php:258
+#: includes/class-settings.php:281
 msgid "Leave empty to keep the current key"
 msgstr "Jätä tyhjäksi säilyttääksesi nykyisen avaimen"
 
-#: includes/class-settings.php:259
+#: includes/class-settings.php:282
 msgid "Enter your API key"
 msgstr "Syötä API-avain"
 
 #. translators: %s: masked API key showing only the last four characters.
-#: includes/class-settings.php:272
-#, php-format
-msgid "A key is configured. Current key: %s. Leave the field empty to keep the existing key."
-msgstr "Avain on määritetty. Nykyinen avain: %s. Jätä kenttä tyhjäksi säilyttääksesi nykyisen avaimen."
+#: includes/class-settings.php:295
+msgid ""
+"A key is configured. Current key: %s. Leave the field empty to keep the "
+"existing key."
+msgstr ""
+"Avain on määritetty. Nykyinen avain: %s. Jätä kenttä tyhjäksi säilyttääksesi "
+"nykyisen avaimen."
 
-#: includes/class-settings.php:279
+#: includes/class-settings.php:302
 msgid "Remove the stored API key on save (disconnects this site from the API)"
-msgstr "Poista tallennettu API-avain tallennettaessa (katkaisee tämän sivuston API-yhteyden)"
-
-#: includes/class-settings.php:283
-msgid "Based on your package, you can request activation of API Service and obtain an API key from your Referenssipalvelu account manager."
-msgstr "Pakettisi mukaan voit pyytää API-palvelun aktivointia ja saada API-avaimen Referenssipalvelun yhteyshenkilöltäsi."
+msgstr ""
+"Poista tallennettu API-avain tallennettaessa (katkaisee tämän sivuston API-"
+"yhteyden)"
 
 #: includes/class-settings.php:306
+msgid ""
+"Based on your package, you can request activation of API Service and obtain "
+"an API key from your Referenssipalvelu account manager."
+msgstr ""
+"Pakettisi mukaan voit pyytää API-palvelun aktivointia ja saada API-avaimen "
+"Referenssipalvelun yhteyshenkilöltäsi."
+
+#: includes/class-settings.php:329
 msgid "Edit"
 msgstr "Muokkaa"
 
-#: includes/class-settings.php:309
-msgid "The hosted Referenssipalvelu API endpoint. This is pre-configured and normally should not be changed. Click \"Edit\" only if you are connecting to a different or local installation."
-msgstr "Referenssipalvelun API-osoite. Tämä on valmiiksi määritetty, eikä sitä yleensä tarvitse muuttaa. Napsauta \"Muokkaa\" vain, jos yhdistät toiseen tai paikalliseen asennukseen."
+#: includes/class-settings.php:332
+msgid ""
+"The hosted Referenssipalvelu API endpoint. This is pre-configured and "
+"normally should not be changed. Click \"Edit\" only if you are connecting to "
+"a different or local installation."
+msgstr ""
+"Referenssipalvelun API-osoite. Tämä on valmiiksi määritetty, eikä sitä "
+"yleensä tarvitse muuttaa. Napsauta \"Muokkaa\" vain, jos yhdistät toiseen "
+"tai paikalliseen asennukseen."
 
-#: includes/class-settings.php:328
+#: includes/class-settings.php:351
 msgid "How long to cache API responses in minutes. Recommended: 15-30 minutes."
-msgstr "Kuinka kauan API-vastaukset välimuistitetaan minuutteina. Suositeltu: 15-30 minuuttia."
+msgstr ""
+"Kuinka kauan API-vastaukset välimuistitetaan minuutteina. Suositeltu: 15-30 "
+"minuuttia."
 
-#: includes/class-settings.php:346
-msgid "Default number of references to display. Leave empty for all references."
-msgstr "Oletusreferenssien määrä. Jätä tyhjäksi näyttääksesi kaikki referenssit."
+#: includes/class-settings.php:369
+msgid ""
+"Default number of references to display. Leave empty for all references."
+msgstr ""
+"Oletusreferenssien määrä. Jätä tyhjäksi näyttääksesi kaikki referenssit."
 
-#: includes/class-settings.php:359 assets/js/block-editor.js:73
+#: includes/class-settings.php:388
+msgid ""
+"How many references a list with visitor filters shows per page (1 to 50). "
+"Can be overridden with per_page in the shortcode or block."
+msgstr ""
+"Kuinka monta referenssiä kävijän suodattimilla varustettu lista näyttää "
+"sivulla (1 ... 50). Voit ohittaa arvon lyhytkoodin tai lohkon per_page-"
+"asetuksella."
+
+#: includes/class-settings.php:401 assets/js/block-editor.js:462
 msgid "Grid"
 msgstr "Ruudukko"
 
-#: includes/class-settings.php:360 assets/js/block-editor.js:74
+#: includes/class-settings.php:402 assets/js/block-editor.js:463
 msgid "List"
 msgstr "Lista"
 
-#: includes/class-settings.php:361 assets/js/block-editor.js:75
+#: includes/class-settings.php:403 assets/js/block-editor.js:464
 msgid "Carousel"
 msgstr "Karuselli"
 
-#: includes/class-settings.php:364
-msgid "Default layout for displaying references. Can be overridden per shortcode/block."
-msgstr "Referenssien oletusasettelu. Voidaan ohittaa lyhytkoodi- tai lohkokohtaisesti."
+#: includes/class-settings.php:406
+msgid ""
+"Default layout for displaying references. Can be overridden per shortcode/"
+"block."
+msgstr ""
+"Referenssien oletusasettelu. Voidaan ohittaa lyhytkoodi- tai "
+"lohkokohtaisesti."
 
-#: includes/class-settings.php:374
+#: includes/class-settings.php:416
 msgid "Configure how references are displayed on your site."
 msgstr "Määritä, miten referenssit näytetään sivustollasi."
 
-#: includes/class-settings.php:385
+#: includes/class-settings.php:427
 msgid "Themed (Plugin Styles)"
 msgstr "Teemoitettu (Liitännäisen tyylit)"
 
-#: includes/class-settings.php:386
+#: includes/class-settings.php:428
 msgid "No-Themed (Theme Controls)"
 msgstr "Ei-teemoitettu (Teema hallitsee)"
 
-#: includes/class-settings.php:389
-msgid "Themed: loads the full plugin stylesheet (cards, shadows, colors, hover effects) — works out of the box on any theme."
-msgstr "Teemallinen: lataa lisäosan koko tyylitiedoston (kortit, varjot, värit, hover-tehosteet) — toimii sellaisenaan missä tahansa teemassa."
+#: includes/class-settings.php:431
+msgid ""
+"Themed: loads the full plugin stylesheet (cards, shadows, colors, hover "
+"effects) — works out of the box on any theme."
+msgstr ""
+"Teemallinen: lataa lisäosan koko tyylitiedoston (kortit, varjot, värit, "
+"hover-tehosteet), joten se toimii sellaisenaan missä tahansa teemassa."
 
-#: includes/class-settings.php:391
-msgid "No-Themed: loads only minimal structural CSS (grid, image ratios, carousel mechanics) so your theme fully controls the visual styling."
-msgstr "Teematon: lataa vain välttämättömän rakenteellisen CSS:n (ruudukko, kuvasuhteet, karusellin toiminta), jolloin teemasi hallitsee ulkoasua kokonaan."
+#: includes/class-settings.php:433
+msgid ""
+"No-Themed: loads only minimal structural CSS (grid, image ratios, carousel "
+"mechanics) so your theme fully controls the visual styling."
+msgstr ""
+"Teematon: lataa vain välttämättömän rakenteellisen CSS:n (ruudukko, "
+"kuvasuhteet, karusellin toiminta), jolloin teemasi hallitsee ulkoasua "
+"kokonaan."
 
-#: includes/class-settings.php:393
-msgid "Tip: both modes expose the same CSS variables and class names, so the Custom CSS below works in either mode."
-msgstr "Vinkki: molemmat tilat käyttävät samoja CSS-muuttujia ja luokkanimiä, joten alla oleva mukautettu CSS toimii kummassakin tilassa."
+#: includes/class-settings.php:435
+msgid ""
+"Tip: both modes expose the same CSS variables and class names, so the Custom "
+"CSS below works in either mode."
+msgstr ""
+"Vinkki: molemmat tilat käyttävät samoja CSS-muuttujia ja luokkanimiä, joten "
+"alla oleva mukautettu CSS toimii kummassakin tilassa."
 
-#: includes/class-settings.php:409
+#: includes/class-settings.php:451
 msgid "Brand accent color"
 msgstr "Brändin korostusväri"
 
-#: includes/class-settings.php:413
+#: includes/class-settings.php:455
 msgid "Rounded cards + soft shadow"
 msgstr "Pyöristetyt kortit + pehmeä varjo"
 
-#: includes/class-settings.php:417
+#: includes/class-settings.php:459
 msgid "Compact grid spacing"
 msgstr "Tiivis ruudukko"
 
-#: includes/class-settings.php:423
+#: includes/class-settings.php:465
 msgid "Quick presets (click to add to the CSS box):"
 msgstr "Pikamallit (napsauta lisätäksesi CSS-kenttään):"
 
-#: includes/class-settings.php:438
+#: includes/class-settings.php:480
 msgid "Add custom CSS to override plugin styles..."
 msgstr "Lisää mukautettu CSS ohittaaksesi liitännäisen tyylit..."
 
-#: includes/class-settings.php:440
-msgid "Add custom CSS to override plugin styles. This CSS is loaded after the plugin styles, in both Themed and No-Themed modes."
-msgstr "Lisää mukautettua CSS:ää lisäosan tyylien ohittamiseksi. Tämä CSS ladataan lisäosan tyylien jälkeen sekä teemallisessa että teemattomassa tilassa."
+#: includes/class-settings.php:482
+msgid ""
+"Add custom CSS to override plugin styles. This CSS is loaded after the "
+"plugin styles, in both Themed and No-Themed modes."
+msgstr ""
+"Lisää mukautettua CSS:ää lisäosan tyylien ohittamiseksi. Tämä CSS ladataan "
+"lisäosan tyylien jälkeen sekä teemallisessa että teemattomassa tilassa."
 
-#: includes/class-settings.php:458
-msgid "Controls where a reference card's \"Read More\" link points. Two placeholders are available:"
-msgstr "Määrittää, mihin referenssikortin \"Lue lisää\" -linkki osoittaa. Käytettävissä on kaksi muuttujaa:"
+#: includes/class-settings.php:500
+msgid ""
+"Controls where a reference card's \"Read More\" link points. Two "
+"placeholders are available:"
+msgstr ""
+"Määrittää, mihin referenssikortin \"Lue lisää\" -linkki osoittaa. "
+"Käytettävissä on kaksi muuttujaa:"
 
-#: includes/class-settings.php:461
+#: includes/class-settings.php:503
 msgid "the reference ID"
 msgstr "referenssin ID"
 
-#: includes/class-settings.php:462
+#: includes/class-settings.php:504
 msgid "your company subdomain (from the API)"
 msgstr "yrityksesi alidomain (API:sta)"
 
-#: includes/class-settings.php:465
+#: includes/class-settings.php:507
 msgid "Choose one of these approaches:"
 msgstr "Valitse jokin näistä tavoista:"
 
-#: includes/class-settings.php:469
+#: includes/class-settings.php:511
 msgid "Leave empty (default)"
 msgstr "Jätä tyhjäksi (oletus)"
 
-#: includes/class-settings.php:470
+#: includes/class-settings.php:512
 msgid "links use this site's built-in detail page:"
 msgstr "linkit käyttävät tämän sivuston sisäänrakennettua lisätietosivua:"
 
-#: includes/class-settings.php:472
-msgid "Requires \"pretty\" permalinks (Settings > Permalinks, anything other than \"Plain\")."
-msgstr "Vaatii selkokieliset osoitteet (Asetukset > Osoiterakenne, mikä tahansa muu kuin \"Perus\")."
+#: includes/class-settings.php:514
+msgid ""
+"Requires \"pretty\" permalinks (Settings > Permalinks, anything other than "
+"\"Plain\")."
+msgstr ""
+"Vaatii selkokieliset osoitteet (Asetukset > Osoiterakenne, mikä tahansa muu "
+"kuin \"Perus\")."
 
-#: includes/class-settings.php:475
+#: includes/class-settings.php:517
 msgid "External Referenssipalvelu page"
 msgstr "Ulkoinen Referenssipalvelu-sivu"
 
-#: includes/class-settings.php:476
+#: includes/class-settings.php:518
 msgid "opens the reference on the hosted service in a new tab:"
 msgstr "avaa referenssin Referenssipalvelussa uudessa välilehdessä:"
 
-#: includes/class-settings.php:481
+#: includes/class-settings.php:523
 msgid "Another WordPress page"
 msgstr "Toinen WordPress-sivu"
 
-#: includes/class-settings.php:482
+#: includes/class-settings.php:524
 msgid "point to a page that contains the detail shortcode:"
 msgstr "osoita sivulle, joka sisältää lisätieto-lyhytkoodin:"
 
-#: includes/class-settings.php:485
+#: includes/class-settings.php:527
 msgid "(then place"
 msgstr "(lisää sitten"
 
-#: includes/class-settings.php:485
+#: includes/class-settings.php:527
 msgid "on that page)."
 msgstr "kyseiselle sivulle)."
 
-#: includes/class-settings.php:489
+#: includes/class-settings.php:531
 msgid "Note: any pattern beginning with http/https opens in a new browser tab."
-msgstr "Huomio: http/https-alkuiset mallit avautuvat uudessa selainvälilehdessä."
+msgstr ""
+"Huomio: http/https-alkuiset mallit avautuvat uudessa selainvälilehdessä."
 
-#: includes/class-settings.php:506
+#: includes/class-settings.php:548
 msgid "Cache cleared successfully."
 msgstr "Välimuisti tyhjennetty onnistuneesti."
 
-#: includes/class-settings.php:516
+#: includes/class-settings.php:558
 msgid "Save Settings"
 msgstr "Tallenna asetukset"
 
-#: includes/class-settings.php:522 includes/class-settings.php:529
+#: includes/class-settings.php:564 includes/class-settings.php:571
 msgid "Clear Cache"
 msgstr "Tyhjennä välimuisti"
 
-#: includes/class-settings.php:525
+#: includes/class-settings.php:567
 msgid "Clear all cached API responses."
 msgstr "Tyhjennä kaikki välimuistitetyt API-vastaukset."
 
-#: includes/class-settings.php:534
+#: includes/class-settings.php:576
 msgid "Usage"
 msgstr "Käyttö"
 
-#: includes/class-settings.php:535
-msgid "You can display references with the Gutenberg block (\"Referenssipalvelu References\") or with shortcodes on any page, post, or widget."
-msgstr "Voit näyttää referenssit Gutenberg-lohkolla (\"Referenssipalvelu-referenssit\") tai lyhytkoodeilla millä tahansa sivulla, artikkelissa tai vimpaimessa."
+#: includes/class-settings.php:577
+msgid ""
+"You can display references with the Gutenberg block (\"Referenssipalvelu "
+"References\") or with shortcodes on any page, post, or widget."
+msgstr ""
+"Voit näyttää referenssit Gutenberg-lohkolla (\"Referenssipalvelu-"
+"referenssit\") tai lyhytkoodeilla millä tahansa sivulla, artikkelissa tai "
+"vimpaimessa."
 
-#: includes/class-settings.php:537
+#: includes/class-settings.php:579
 msgid "Reference list"
 msgstr "Referenssilista"
 
-#: includes/class-settings.php:541
+#: includes/class-settings.php:583
 msgid "Shortcode"
 msgstr "Lyhytkoodi"
 
-#: includes/class-settings.php:542
+#: includes/class-settings.php:584
 msgid "What it does"
 msgstr "Mitä se tekee"
 
-#: includes/class-settings.php:548
+#: includes/class-settings.php:590
 msgid "All references, using your default layout."
 msgstr "Kaikki referenssit oletusasettelulla."
 
-#: includes/class-settings.php:552
+#: includes/class-settings.php:594
 msgid "First 6 references in a 3-column grid."
 msgstr "Ensimmäiset 6 referenssiä 3 sarakkeen ruudukossa."
 
-#: includes/class-settings.php:556
+#: includes/class-settings.php:598
 msgid "List layout (image beside text)."
 msgstr "Lista-asettelu (kuva tekstin vieressä)."
 
-#: includes/class-settings.php:560
+#: includes/class-settings.php:602
 msgid "Sliding carousel showing 3 cards at a time."
 msgstr "Liukuva karuselli, jossa näkyy 3 korttia kerrallaan."
 
-#: includes/class-settings.php:564
+#: includes/class-settings.php:606
 msgid "Only references tagged with those product/service IDs."
 msgstr "Vain referenssit, jotka on merkitty kyseisillä tuote-/palvelu-ID:illä."
 
-#: includes/class-settings.php:568
+#: includes/class-settings.php:610
 msgid "Filter by your two custom category dimensions."
 msgstr "Suodata kahden mukautetun kategoriaulottuvuuden mukaan."
 
-#: includes/class-settings.php:572
+#: includes/class-settings.php:614
+msgid "Visitors can search, filter, sort and page the list (9 per page)."
+msgstr ""
+"Kävijät voivat hakea, suodattaa ja järjestää listaa sekä selata sitä "
+"sivuittain (9 referenssiä sivulla)."
+
+#: includes/class-settings.php:618
 msgid "Force Finnish (otherwise the language is auto-detected)."
 msgstr "Pakota suomi (muuten kieli tunnistetaan automaattisesti)."
 
-#: includes/class-settings.php:576
+#: includes/class-settings.php:622
 msgid "Attributes can be combined, e.g."
 msgstr "Attribuutteja voi yhdistellä, esim."
 
-#: includes/class-settings.php:578
+#: includes/class-settings.php:624
 msgid "Single reference detail"
 msgstr "Yksittäisen referenssin lisätiedot"
 
-#: includes/class-settings.php:579
-msgid "Show one full reference (hero image, gallery, contact, delivery date) on its own page:"
-msgstr "Näytä yksi referenssi kokonaisuudessaan (pääkuva, galleria, yhteystiedot, toimitusaika) omalla sivullaan:"
+#: includes/class-settings.php:625
+msgid ""
+"Show one full reference (hero image, gallery, contact, delivery date) on its "
+"own page:"
+msgstr ""
+"Näytä yksi referenssi kokonaisuudessaan (pääkuva, galleria, yhteystiedot, "
+"toimitusaika) omalla sivullaan:"
 
-#: includes/class-settings.php:581
+#: includes/class-settings.php:627
 msgid "An alias"
 msgstr "Myös alias"
 
-#: includes/class-settings.php:581
+#: includes/class-settings.php:627
 msgid "works too. You can also link cards to the built-in detail route"
-msgstr "toimii. Voit myös linkittää kortit sisäänrakennettuun lisätieto-osoitteeseen"
+msgstr ""
+"toimii. Voit myös linkittää kortit sisäänrakennettuun lisätieto-osoitteeseen"
 
-#: includes/class-settings.php:581
+#: includes/class-settings.php:627
 msgid "(see Reference Detail URL Pattern above)."
 msgstr "(katso Referenssin lisätietosivun URL-malli yllä)."
 
-#: includes/class-settings.php:585
+#: includes/class-settings.php:631
 msgid "Language Support"
 msgstr "Kielituki"
 
-#: includes/class-settings.php:592
-msgid "The plugin automatically detects and uses the appropriate language based on:"
-msgstr "Liitännäinen tunnistaa ja käyttää automaattisesti sopivaa kieltä perustuen:"
+#: includes/class-settings.php:638
+msgid ""
+"The plugin automatically detects and uses the appropriate language based on:"
+msgstr ""
+"Liitännäinen tunnistaa ja käyttää automaattisesti sopivaa kieltä perustuen:"
 
-#: includes/class-settings.php:594
+#: includes/class-settings.php:640
 msgid "WordPress site language"
 msgstr "WordPress-sivuston kieli"
 
-#: includes/class-settings.php:595
+#: includes/class-settings.php:641
 msgid "Company enabled languages"
 msgstr "Yrityksen käytössä olevat kielet"
 
-#: includes/class-settings.php:599
+#: includes/class-settings.php:645
 msgid "Not available (check API connection)"
 msgstr "Ei saatavilla (tarkista API-yhteys)"
 
-#: includes/class-settings.php:602
+#: includes/class-settings.php:648
 msgid "Currently detected language"
 msgstr "Tällä hetkellä tunnistettu kieli"
 
-#: includes/class-settings.php:605
-msgid "You can override the language by adding the language parameter to shortcodes: [refservice language=\"fi\"]"
-msgstr "Voit ohittaa kielen lisäämällä kieliparametrin lyhytkoodeihin: [refservice language=\"fi\"]"
+#: includes/class-settings.php:651
+msgid ""
+"You can override the language by adding the language parameter to "
+"shortcodes: [refservice language=\"fi\"]"
+msgstr ""
+"Voit ohittaa kielen lisäämällä kieliparametrin lyhytkoodeihin: [refservice "
+"language=\"fi\"]"
 
-#: includes/class-shortcode.php:75
+#: includes/class-shortcode.php:84
 msgid "Reference ID is required. Use: [refservice_detail id=\"1\"]"
 msgstr "Referenssin ID vaaditaan. Käytä: [refservice_detail id=\"1\"]"
 
-#: templates/reference-detail.php:61
+#: templates/reference-detail.php:111
 msgid "Gallery"
 msgstr "Galleria"
 
-#: templates/reference-detail.php:83
+#: templates/reference-detail.php:133
+msgid "Reviews"
+msgstr "Arvostelut"
+
+#. translators: %d: rating from 1 to 5
+#: templates/reference-detail.php:157
+msgid "Rating: %d out of 5"
+msgstr "Arvio: %d / 5"
+
+#: templates/reference-detail.php:176
+msgid "Verified"
+msgstr "Varmennettu"
+
+#: templates/reference-detail.php:194
 msgid "Contact"
 msgstr "Yhteystiedot"
 
-#: assets/js/block-editor.js:15
-msgid "Display your Referenssipalvelu references with filters and customizable layout."
-msgstr "Näytä Referenssipalvelu-referenssisi suodattimilla ja mukautettavalla asettelulla."
-
-#: assets/js/block-editor.js:58
-msgid "Number of References"
-msgstr "Referenssien määrä"
-
-#: assets/js/block-editor.js:64
-msgid "Leave empty to show all references"
-msgstr "Jätä tyhjäksi näyttääksesi kaikki referenssit"
-
-#: assets/js/block-editor.js:67
-msgid "Layout"
-msgstr "Asettelu"
-
-#: assets/js/block-editor.js:72
-msgid "Site default"
-msgstr "Sivuston oletus"
-
-#: assets/js/block-editor.js:80
-msgid "Columns"
-msgstr "Sarakkeet"
-
-#: assets/js/block-editor.js:87
-msgid "Filter Settings"
-msgstr "Suodatusasetukset"
-
-#: assets/js/block-editor.js:89
+#: assets/js/block-editor.js:212
 msgid "Product IDs"
 msgstr "Tuote-ID:t"
 
-#: assets/js/block-editor.js:92
-msgid "Comma-separated product IDs (e.g., 1,2,3)"
-msgstr "Pilkuin erotellut tuote-ID:t (esim. 1,2,3)"
-
-#: assets/js/block-editor.js:95
+#: assets/js/block-editor.js:213
 msgid "Service IDs"
 msgstr "Palvelu-ID:t"
 
-#: assets/js/block-editor.js:98
-msgid "Comma-separated service IDs (e.g., 1,2)"
-msgstr "Pilkuin erotellut palvelu-ID:t (esim. 1,2)"
-
-#: assets/js/block-editor.js:101
+#: assets/js/block-editor.js:214
 msgid "Custom Category 1 IDs"
 msgstr "Mukautetun kategorian 1 ID:t"
 
-#: assets/js/block-editor.js:104 assets/js/block-editor.js:110
-msgid "Comma-separated category IDs"
-msgstr "Pilkuin erotellut kategoria-ID:t"
-
-#: assets/js/block-editor.js:107
+#: assets/js/block-editor.js:215
 msgid "Custom Category 2 IDs"
 msgstr "Mukautetun kategorian 2 ID:t"
 
-#: assets/js/block-editor.js:113
+#: assets/js/block-editor.js:218
+msgid "Comma-separated product IDs (e.g., 1,2,3)"
+msgstr "Pilkuin erotellut tuote-ID:t (esim. 1,2,3)"
+
+#: assets/js/block-editor.js:219
+msgid "Comma-separated service IDs (e.g., 1,2)"
+msgstr "Pilkuin erotellut palvelu-ID:t (esim. 1,2)"
+
+#: assets/js/block-editor.js:220 assets/js/block-editor.js:221
+msgid "Comma-separated category IDs"
+msgstr "Pilkuin erotellut kategoria-ID:t"
+
+#: assets/js/block-editor.js:263
+msgid "Filter groups"
+msgstr "Suodatinryhmät"
+
+#: assets/js/block-editor.js:265
+msgid "The groups visitors can filter by."
+msgstr "Ryhmät, joiden mukaan kävijät voivat suodattaa."
+
+#: assets/js/block-editor.js:276
+msgid "Show visitor filters"
+msgstr "Näytä kävijän suodattimet"
+
+#: assets/js/block-editor.js:277
+msgid "Visitors can filter, search, sort and page the list."
+msgstr ""
+"Kävijät voivat suodattaa, hakea ja järjestää listaa sekä selata sitä "
+"sivuittain."
+
+#: assets/js/block-editor.js:294
+msgid "The limit is ignored while visitor filters are on."
+msgstr ""
+"Referenssien määrää ei huomioida, kun kävijän suodattimet ovat käytössä."
+
+#: assets/js/block-editor.js:300
+msgid "Show search"
+msgstr "Näytä haku"
+
+#: assets/js/block-editor.js:308
+msgid "Show sort"
+msgstr "Näytä järjestyksen valinta"
+
+#: assets/js/block-editor.js:317
+msgid "Match"
+msgstr "Valintojen yhdistäminen"
+
+#: assets/js/block-editor.js:320
+msgid "Any selected option"
+msgstr "Mikä tahansa valituista"
+
+#: assets/js/block-editor.js:321
+msgid "All selected options"
+msgstr "Kaikki valitut"
+
+#: assets/js/block-editor.js:329
+msgid "References per page"
+msgstr "Referenssejä sivulla"
+
+#: assets/js/block-editor.js:337
+msgid "Leave empty to use the site default."
+msgstr "Jätä tyhjäksi, niin käytetään sivuston oletusta."
+
+#: assets/js/block-editor.js:348
+msgid ""
+"Display your Referenssipalvelu references with filters and customizable "
+"layout."
+msgstr ""
+"Näytä Referenssipalvelu-referenssisi suodattimilla ja mukautettavalla "
+"asettelulla."
+
+#: assets/js/block-editor.js:445
+msgid "Number of References"
+msgstr "Referenssien määrä"
+
+#: assets/js/block-editor.js:453
+msgid "Leave empty to show all references"
+msgstr "Jätä tyhjäksi näyttääksesi kaikki referenssit"
+
+#: assets/js/block-editor.js:456
+msgid "Layout"
+msgstr "Asettelu"
+
+#: assets/js/block-editor.js:461
+msgid "Site default"
+msgstr "Sivuston oletus"
+
+#: assets/js/block-editor.js:471
+msgid "Columns"
+msgstr "Sarakkeet"
+
+#: assets/js/block-editor.js:480
+msgid "Sort order"
+msgstr "Lajittelujärjestys"
+
+#: assets/js/block-editor.js:493
+msgid "Show tags"
+msgstr "Näytä tunnisteet"
+
+#: assets/js/block-editor.js:500
+msgid "Visitor filters"
+msgstr "Kävijän suodattimet"
+
+#: assets/js/block-editor.js:503
+msgid "Filter Settings"
+msgstr "Suodatusasetukset"
+
+#: assets/js/block-editor.js:506
 msgid "Language Code"
 msgstr "Kielikoodi"
 
-#: assets/js/block-editor.js:116
+#: assets/js/block-editor.js:511
 msgid "Language code (e.g., en, fi). Leave empty for auto-detection."
-msgstr "Kielikoodi (esim. en, fi). Jätä tyhjäksi automaattista tunnistusta varten."
+msgstr ""
+"Kielikoodi (esim. en, fi). Jätä tyhjäksi automaattista tunnistusta varten."
 
 #: includes/blocks/block.json
 msgctxt "block title"
@@ -459,5 +737,9 @@ msgstr "Referenssipalvelu-referenssit"
 
 #: includes/blocks/block.json
 msgctxt "block description"
-msgid "Display your Referenssipalvelu references with filters and customizable layout."
-msgstr "Näytä Referenssipalvelu-referenssisi suodattimilla ja mukautettavalla asettelulla."
+msgid ""
+"Display your Referenssipalvelu references with filters and customizable "
+"layout."
+msgstr ""
+"Näytä Referenssipalvelu-referenssisi suodattimilla ja mukautettavalla "
+"asettelulla."
