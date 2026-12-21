@@ -9,8 +9,10 @@
  *
  * The count element (.refservice-count, aria-live="polite") is kept across
  * updates and only its text changes, so screen readers announce the new
- * count; focus then moves to it. Focus stays in the search box while the
- * visitor is typing (the 400 ms idle update), so typing is never cut off.
+ * count. Focus moves to the count only after a paging click, an explicit
+ * submit (Enter in the search box) or a clear-filters click (whose link
+ * may be replaced); checkbox and sort changes, the 400 ms typing update
+ * and back/forward leave focus where it is.
  */
 (function () {
   'use strict';
@@ -488,8 +490,9 @@
 
     form.addEventListener('change', function (event) {
       var field = event.target;
+      // Focus stays on the control; the live count announces the result.
       if (field.type === 'checkbox' || field.tagName === 'SELECT') {
-        applyForm(instance, true);
+        applyForm(instance, false);
       }
     });
 
