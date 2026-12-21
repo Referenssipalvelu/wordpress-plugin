@@ -99,6 +99,10 @@ class RefService_Rest
                     'type' => 'string',
                     'required' => true,
                 ),
+                'base' => array(
+                    'type' => 'string',
+                    'default' => '',
+                ),
             ),
         ));
 
@@ -151,7 +155,7 @@ class RefService_Rest
             );
         }
 
-        list($origin, $base_url) = self::page_address($request->get_header('referer'));
+        $base_url = self::page_address($request->get_param('base'));
 
         // RefService_List_State unslashes, as it does for $_GET; REST params are unslashed already.
         $state = new RefService_List_State($config, wp_slash($request->get_query_params()), $base_url);
@@ -162,7 +166,7 @@ class RefService_Rest
             'total' => $results['total'],
             'page' => $results['page'],
             'last_page' => $results['last_page'],
-            'url' => $origin . $state->url(),
+            'url' => $state->url(),
         ));
         $response->header('Cache-Control', 'public, max-age=' . self::LIST_MAX_AGE);
         return $response;
@@ -194,34 +198,37 @@ class RefService_Rest
     }
 
     /**
-     * The page a list request came from: the site's origin (scheme, host,
-     * port) and the Referer's path and query when the Referer is on the
-     * site's host, otherwise the home page's path. A foreign host is never
-     * echoed.
-     *
-     * @param string|null $referer Referer header.
-     * @return string[] Origin and page address (path and query).
+     * Longest page address accepted in the `base` parameter.
      */
-    private static function page_address($referer): array
+    const MAX_BASE = 2000;
+
+    /**
+     * The address of the page the list is on: the site's origin (scheme,
+     * host, port) plus the `base` parameter (path and query, as the script
+     * sends location.pathname + location.search). A base that is not a
+     * site-relative path (missing, longer than 2000 characters, starting
+     * with "//" or "/\", or carrying a scheme or host) falls back to the
+     * home page's path. The request headers are never read, so the
+     * response is the same for everyone and safe to cache publicly.
+     *
+     * @param mixed $base The `base` parameter.
+     */
+    private static function page_address($base): string
     {
         $home = wp_parse_url(home_url('/'));
         $origin = (isset($home['scheme']) ? $home['scheme'] : 'http') . '://' . (isset($home['host']) ? $home['host'] : '')
             . (isset($home['port']) ? ':' . $home['port'] : '');
-        $base_url = isset($home['path']) ? $home['path'] : '/';
+        $path = isset($home['path']) && '' !== $home['path'] ? $home['path'] : '/';
 
-        if (is_string($referer) && '' !== $referer) {
-            $parts = wp_parse_url($referer);
-            if (
-                is_array($parts) && isset($parts['host'], $home['host'])
-                && strtolower($parts['host']) === strtolower($home['host'])
-                && (isset($parts['port']) ? (int) $parts['port'] : null) === (isset($home['port']) ? (int) $home['port'] : null)
-            ) {
-                $path = isset($parts['path']) && '' !== $parts['path'] ? $parts['path'] : '/';
-                $base_url = esc_url_raw($path . (isset($parts['query']) ? '?' . $parts['query'] : ''));
-            }
+        if (
+            is_string($base) && '' !== $base && strlen($base) <= self::MAX_BASE
+            && (bool) preg_match('#^/(?![/\\\\])#', $base)
+            && !preg_match('/[\x00-\x20\x7f\\\\]/', $base)
+        ) {
+            $path = $base;
         }
 
-        return array($origin, '' === $base_url ? '/' : $base_url);
+        return esc_url_raw($origin . $path);
     }
 
     /**
