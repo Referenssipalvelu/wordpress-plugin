@@ -84,6 +84,9 @@ class RefService_Settings
         register_setting('refservice_settings', 'refservice_default_limit', array(
             'sanitize_callback' => array($this, 'sanitize_optional_int'),
         ));
+        register_setting('refservice_settings', 'refservice_default_per_page', array(
+            'sanitize_callback' => array($this, 'sanitize_per_page'),
+        ));
         register_setting('refservice_settings', 'refservice_default_layout', array(
             'sanitize_callback' => array($this, 'sanitize_layout'),
         ));
@@ -132,6 +135,14 @@ class RefService_Settings
             'refservice_default_limit',
             __('Default References Limit', 'refservice-references'),
             array($this, 'render_default_limit_field'),
+            'refservice_settings',
+            'refservice_main_section'
+        );
+
+        add_settings_field(
+            'refservice_default_per_page',
+            __('References per Page (visitor filters)', 'refservice-references'),
+            array($this, 'render_default_per_page_field'),
             'refservice_settings',
             'refservice_main_section'
         );
@@ -211,6 +222,18 @@ class RefService_Settings
     public function sanitize_optional_int($value)
     {
         return ('' === $value || null === $value) ? '' : absint($value);
+    }
+
+    /**
+     * Sanitize the page size of lists with visitor filters: an integer
+     * clamped to 1..50 (the API's per_page range), 12 when empty.
+     */
+    public function sanitize_per_page($value)
+    {
+        if ('' === $value || null === $value || !is_scalar($value)) {
+            return 12;
+        }
+        return max(1, min(50, intval($value)));
     }
 
     /**
@@ -344,6 +367,25 @@ class RefService_Settings
                class="small-text">
         <p class="description">
             <?php esc_html_e('Default number of references to display. Leave empty for all references.', 'refservice-references'); ?>
+        </p>
+        <?php
+    }
+
+    /**
+     * Render the per-page field for lists with visitor filters
+     */
+    public function render_default_per_page_field()
+    {
+        $value = get_option('refservice_default_per_page', 12);
+        ?>
+        <input type="number"
+               name="refservice_default_per_page"
+               value="<?php echo esc_attr($value); ?>"
+               min="1"
+               max="50"
+               class="small-text">
+        <p class="description">
+            <?php esc_html_e('How many references a list with visitor filters shows per page (1 to 50). Can be overridden with per_page in the shortcode or block.', 'refservice-references'); ?>
         </p>
         <?php
     }
@@ -566,6 +608,10 @@ class RefService_Settings
                     <tr>
                         <td><code>[refservice custom_category_1="4" custom_category_2="7"]</code></td>
                         <td><?php esc_html_e('Filter by your two custom category dimensions.', 'refservice-references'); ?></td>
+                    </tr>
+                    <tr>
+                        <td><code>[refservice filters="true" per_page="9"]</code></td>
+                        <td><?php esc_html_e('Visitors can search, filter, sort and page the list (9 per page).', 'refservice-references'); ?></td>
                     </tr>
                     <tr>
                         <td><code>[refservice language="fi"]</code></td>

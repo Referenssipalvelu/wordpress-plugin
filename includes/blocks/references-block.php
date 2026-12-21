@@ -65,6 +65,14 @@ class RefService_References_Block
             true
         );
 
+        // Editor labels use wp.i18n; their translations ship as JSON in
+        // languages/ (refservice-references-<locale>-<md5 of the script path>.json).
+        wp_set_script_translations(
+            'refservice-references-block-editor',
+            'refservice-references',
+            REFSERVICE_PLUGIN_DIR . 'languages'
+        );
+
         wp_register_style(
             'refservice-references-block-editor',
             REFSERVICE_PLUGIN_URL . 'assets/css/block-editor.css',

@@ -20,7 +20,8 @@
     // wp.serverSideRender IS the component itself (or an ES module default).
     var ServerSideRender = serverSideRender && serverSideRender.default ? serverSideRender.default : serverSideRender;
 
-    var DOMAIN = 'refservice-references';
+    // Text domain is written out in every __() call (no variable): wp i18n
+    // make-pot only extracts calls whose domain is a string literal.
 
     // The four filter groups, in the order the panel shows them.
     var GROUPS = ['products', 'services', 'custom_category_1', 'custom_category_2'];
@@ -41,13 +42,13 @@
     function fallbackGroupLabel(group) {
         switch (group) {
             case 'products':
-                return __('Products', DOMAIN);
+                return __('Products', 'refservice-references');
             case 'services':
-                return __('Services', DOMAIN);
+                return __('Services', 'refservice-references');
             case 'custom_category_1':
-                return __('Category 1', DOMAIN);
+                return __('Category 1', 'refservice-references');
             default:
-                return __('Category 2', DOMAIN);
+                return __('Category 2', 'refservice-references');
         }
     }
 
@@ -208,16 +209,16 @@
      */
     function idTextField(group, value, onChange) {
         var labels = {
-            products: __('Product IDs', DOMAIN),
-            services: __('Service IDs', DOMAIN),
-            custom_category_1: __('Custom Category 1 IDs', DOMAIN),
-            custom_category_2: __('Custom Category 2 IDs', DOMAIN)
+            products: __('Product IDs', 'refservice-references'),
+            services: __('Service IDs', 'refservice-references'),
+            custom_category_1: __('Custom Category 1 IDs', 'refservice-references'),
+            custom_category_2: __('Custom Category 2 IDs', 'refservice-references')
         };
         var help = {
-            products: __('Comma-separated product IDs (e.g., 1,2,3)', DOMAIN),
-            services: __('Comma-separated service IDs (e.g., 1,2)', DOMAIN),
-            custom_category_1: __('Comma-separated category IDs', DOMAIN),
-            custom_category_2: __('Comma-separated category IDs', DOMAIN)
+            products: __('Comma-separated product IDs (e.g., 1,2,3)', 'refservice-references'),
+            services: __('Comma-separated service IDs (e.g., 1,2)', 'refservice-references'),
+            custom_category_1: __('Comma-separated category IDs', 'refservice-references'),
+            custom_category_2: __('Comma-separated category IDs', 'refservice-references')
         };
         return el(TextControl, {
             label: labels[group],
@@ -259,9 +260,9 @@
         // A fieldset rather than BaseControl, whose label would point at no
         // single input.
         return el('fieldset', { className: 'components-base-control refservice-block-groups' },
-            el('legend', { className: 'components-base-control__label' }, __('Filter groups', DOMAIN)),
+            el('legend', { className: 'components-base-control__label' }, __('Filter groups', 'refservice-references')),
             checkboxes,
-            el('p', { className: 'components-base-control__help' }, __('The groups visitors can filter by.', DOMAIN))
+            el('p', { className: 'components-base-control__help' }, __('The groups visitors can filter by.', 'refservice-references'))
         );
     }
 
@@ -272,8 +273,8 @@
         var controls = [
             el(ToggleControl, {
                 key: 'showFilters',
-                label: __('Show visitor filters', DOMAIN),
-                help: __('Visitors can filter, search, sort and page the list.', DOMAIN),
+                label: __('Show visitor filters', 'refservice-references'),
+                help: __('Visitors can filter, search, sort and page the list.', 'refservice-references'),
                 checked: !!attributes.showFilters,
                 onChange: function(value) {
                     setAttributes({ showFilters: !!value });
@@ -290,13 +291,13 @@
                 key: 'limitNotice',
                 status: 'warning',
                 isDismissible: false
-            }, __('The limit is ignored while visitor filters are on.', DOMAIN)));
+            }, __('The limit is ignored while visitor filters are on.', 'refservice-references')));
         }
 
         controls.push(
             el(ToggleControl, {
                 key: 'showSearch',
-                label: __('Show search', DOMAIN),
+                label: __('Show search', 'refservice-references'),
                 checked: attributes.showSearch !== false,
                 onChange: function(value) {
                     setAttributes({ showSearch: !!value });
@@ -304,7 +305,7 @@
             }),
             el(ToggleControl, {
                 key: 'showSort',
-                label: __('Show sort', DOMAIN),
+                label: __('Show sort', 'refservice-references'),
                 checked: attributes.showSort !== false,
                 onChange: function(value) {
                     setAttributes({ showSort: !!value });
@@ -313,11 +314,11 @@
             el('div', { key: 'filterGroups' }, groupCheckboxes(categories, attributes.filterGroups, setAttributes)),
             el(SelectControl, {
                 key: 'match',
-                label: __('Match', DOMAIN),
+                label: __('Match', 'refservice-references'),
                 value: attributes.match === 'all' ? 'all' : 'any',
                 options: [
-                    { label: __('Any selected option', DOMAIN), value: 'any' },
-                    { label: __('All selected options', DOMAIN), value: 'all' }
+                    { label: __('Any selected option', 'refservice-references'), value: 'any' },
+                    { label: __('All selected options', 'refservice-references'), value: 'all' }
                 ],
                 onChange: function(value) {
                     setAttributes({ match: value === 'all' ? 'all' : 'any' });
@@ -325,7 +326,7 @@
             }),
             el(RangeControl, {
                 key: 'perPage',
-                label: __('References per page', DOMAIN),
+                label: __('References per page', 'refservice-references'),
                 value: typeof attributes.perPage === 'number' ? attributes.perPage : undefined,
                 onChange: function(value) {
                     setAttributes({ perPage: typeof value === 'number' ? value : undefined });
@@ -333,7 +334,7 @@
                 allowReset: true,
                 min: 1,
                 max: 50,
-                help: __('Leave empty to use the site default.', DOMAIN)
+                help: __('Leave empty to use the site default.', 'refservice-references')
             })
         );
 
@@ -341,10 +342,10 @@
     }
 
     registerBlockType('refservice/references', {
-        title: __('Referenssipalvelu References', DOMAIN),
+        title: __('Referenssipalvelu References', 'refservice-references'),
         icon: 'portfolio',
         category: 'widgets',
-        description: __('Display your Referenssipalvelu references with filters and customizable layout.', DOMAIN),
+        description: __('Display your Referenssipalvelu references with filters and customizable layout.', 'refservice-references'),
         attributes: {
             limit: {
                 type: 'number'
@@ -439,9 +440,9 @@
             // props itself (selection, focus, toolbar anchoring).
             return el('div', useBlockProps({ className: 'refservice-block-editor' }),
                 el(InspectorControls, {},
-                    el(PanelBody, { title: __('Display Settings', DOMAIN), initialOpen: true },
+                    el(PanelBody, { title: __('Display Settings', 'refservice-references'), initialOpen: true },
                         el(RangeControl, {
-                            label: __('Number of References', DOMAIN),
+                            label: __('Number of References', 'refservice-references'),
                             value: typeof limit === 'number' ? limit : undefined,
                             onChange: function(value) {
                                 setAttributes({ limit: typeof value === 'number' ? value : undefined });
@@ -449,25 +450,25 @@
                             allowReset: true,
                             min: 1,
                             max: 50,
-                            help: __('Leave empty to show all references', DOMAIN)
+                            help: __('Leave empty to show all references', 'refservice-references')
                         }),
                         el(SelectControl, {
-                            label: __('Layout', DOMAIN),
+                            label: __('Layout', 'refservice-references'),
                             // Unset means the site-wide default layout from
                             // Settings > Referenssipalvelu References applies.
                             value: layout || '',
                             options: [
-                                { label: __('Site default', DOMAIN), value: '' },
-                                { label: __('Grid', DOMAIN), value: 'grid' },
-                                { label: __('List', DOMAIN), value: 'list' },
-                                { label: __('Carousel', DOMAIN), value: 'carousel' }
+                                { label: __('Site default', 'refservice-references'), value: '' },
+                                { label: __('Grid', 'refservice-references'), value: 'grid' },
+                                { label: __('List', 'refservice-references'), value: 'list' },
+                                { label: __('Carousel', 'refservice-references'), value: 'carousel' }
                             ],
                             onChange: function(value) {
                                 setAttributes({ layout: value || undefined });
                             }
                         }),
                         (layout === 'grid' || layout === 'carousel' || !layout) && el(RangeControl, {
-                            label: __('Columns', DOMAIN),
+                            label: __('Columns', 'refservice-references'),
                             value: columns || 3,
                             onChange: function(value) {
                                 setAttributes({ columns: value });
@@ -476,38 +477,38 @@
                             max: 4
                         }),
                         el(SelectControl, {
-                            label: __('Sort order', DOMAIN),
+                            label: __('Sort order', 'refservice-references'),
                             value: attributes.defaultSort || 'date_desc',
                             options: [
-                                { label: __('Newest first', DOMAIN), value: 'date_desc' },
-                                { label: __('Oldest first', DOMAIN), value: 'date_asc' },
-                                { label: __('Customer A to Z', DOMAIN), value: 'customer_asc' },
-                                { label: __('Customer Z to A', DOMAIN), value: 'customer_desc' }
+                                { label: __('Newest first', 'refservice-references'), value: 'date_desc' },
+                                { label: __('Oldest first', 'refservice-references'), value: 'date_asc' },
+                                { label: __('Customer A to Z', 'refservice-references'), value: 'customer_asc' },
+                                { label: __('Customer Z to A', 'refservice-references'), value: 'customer_desc' }
                             ],
                             onChange: function(value) {
                                 setAttributes({ defaultSort: value || 'date_desc' });
                             }
                         }),
                         el(ToggleControl, {
-                            label: __('Show tags', DOMAIN),
+                            label: __('Show tags', 'refservice-references'),
                             checked: attributes.showTags !== false,
                             onChange: function(value) {
                                 setAttributes({ showTags: !!value });
                             }
                         })
                     ),
-                    el(PanelBody, { title: __('Visitor filters', DOMAIN), initialOpen: false },
+                    el(PanelBody, { title: __('Visitor filters', 'refservice-references'), initialOpen: false },
                         visitorFilterControls(attributes, setAttributes, categories)
                     ),
-                    el(PanelBody, { title: __('Filter Settings', DOMAIN), initialOpen: false },
+                    el(PanelBody, { title: __('Filter Settings', 'refservice-references'), initialOpen: false },
                         groupFields,
                         el(TextControl, {
-                            label: __('Language Code', DOMAIN),
+                            label: __('Language Code', 'refservice-references'),
                             value: attributes.language || '',
                             onChange: function(value) {
                                 setAttributes({ language: value });
                             },
-                            help: __('Language code (e.g., en, fi). Leave empty for auto-detection.', DOMAIN)
+                            help: __('Language code (e.g., en, fi). Leave empty for auto-detection.', 'refservice-references')
                         })
                     )
                 ),
