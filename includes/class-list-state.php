@@ -123,6 +123,14 @@ class RefService_List_State
         $this->sort = $config['default_sort'];
         if ('' === $base_url) {
             $base_url = isset($_SERVER['REQUEST_URI']) ? esc_url_raw(wp_unslash($_SERVER['REQUEST_URI'])) : '';
+            // Sanitizing can leave "//host" (e.g. from "/</host"): links
+            // built on it would leave the site, so keep only its path and query.
+            if ('' !== $base_url && !preg_match('#^/(?![/\\\\])#', $base_url)) {
+                $path = wp_parse_url($base_url, PHP_URL_PATH);
+                $query = wp_parse_url($base_url, PHP_URL_QUERY);
+                $path = is_string($path) ? '/' . ltrim($path, '/\\') : '/';
+                $base_url = $path . (is_string($query) && '' !== $query ? '?' . $query : '');
+            }
         }
         $this->base_url = '' === $base_url ? '/' : $base_url;
 

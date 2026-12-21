@@ -276,16 +276,30 @@ class RefService_Rest
         $home_path = wp_parse_url(home_url('/'), PHP_URL_PATH);
         $path = is_string($home_path) && '' !== $home_path ? $home_path : '/';
 
+        // Validated after sanitizing: esc_url_raw() strips characters such
+        // as < and ", which could otherwise turn "/</host" into "//host".
+        // A base the sanitizer would change is rejected outright.
         if (
             is_string($base) && '' !== $base && strlen($base) <= self::MAX_BASE
-            && (bool) preg_match('#^/(?![/\\\\])#', $base)
+            && esc_url_raw($base) === $base
+            && self::is_site_path($base)
             && !preg_match('/[\x00-\x20\x7f\\\\]/', $base)
         ) {
-            $path = $base;
+            return $base;
         }
 
         $path = esc_url_raw($path);
-        return '' === $path ? '/' : $path;
+        return self::is_site_path($path) ? $path : '/';
+    }
+
+    /**
+     * Whether a value is a site-relative path: one leading "/", not "//" or "/\".
+     *
+     * @param string $value Path and query.
+     */
+    private static function is_site_path(string $value): bool
+    {
+        return (bool) preg_match('#^/(?![/\\\\])#', $value);
     }
 
     /**
