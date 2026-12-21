@@ -639,3 +639,175 @@
     }
 }
 
+/* Visitor panel: search, filters, sort and paging */
+.refservice-list {
+    --refservice-spacing: 2rem;
+    --refservice-border-radius: 8px;
+    --refservice-bg: #fff;
+    --refservice-text: #333;
+    --refservice-text-light: #666;
+    --refservice-border: #eee;
+    margin: var(--refservice-spacing, 2rem) 0;
+}
+
+.refservice-list .refservice-references {
+    margin-top: 0;
+}
+
+.refservice-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.25rem;
+    margin-bottom: var(--refservice-spacing, 2rem);
+    background: var(--refservice-bg, #fff);
+    border: 1px solid var(--refservice-border, #eee);
+    border-radius: var(--refservice-border-radius, 8px);
+    color: var(--refservice-text, #333);
+}
+
+.refservice-filter-label,
+.refservice-filter-legend {
+    display: block;
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-bottom: 0.5rem;
+    padding: 0;
+}
+
+.refservice-filter-search input[type="search"],
+.refservice-filter-sort select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font: inherit;
+    background: #fff;
+    color: inherit;
+}
+
+.refservice-filter-group {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.refservice-filter-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.refservice-filter-item label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+
+.refservice-filter-item input[type="checkbox"] {
+    margin: 0.2em 0 0;
+    accent-color: var(--refservice-color, #000);
+}
+
+.refservice-filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+}
+
+.refservice-filter-submit {
+    padding: 0.6rem 1.25rem;
+    border: 0;
+    border-radius: 4px;
+    background: var(--refservice-color, #000);
+    color: var(--refservice-color-text, #fff);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.refservice-filter-submit:hover,
+.refservice-filter-submit:focus {
+    opacity: 0.85;
+}
+
+.refservice-clear-filters {
+    color: var(--refservice-text-light, #666);
+    text-decoration: underline;
+}
+
+.refservice-count {
+    margin: 0 0 1rem;
+    color: var(--refservice-text-light, #666);
+    font-size: 0.95rem;
+}
+
+.refservice-count:focus {
+    outline: none;
+}
+
+.refservice-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.4rem;
+    margin: var(--refservice-spacing, 2rem) 0 0;
+}
+
+.refservice-page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    padding: 0 0.75rem;
+    box-sizing: border-box;
+    border: 1px solid var(--refservice-border, #eee);
+    border-radius: 4px;
+    color: var(--refservice-text, #333);
+    text-decoration: none;
+    background: var(--refservice-bg, #fff);
+}
+
+a.refservice-page:hover,
+a.refservice-page:focus {
+    border-color: var(--refservice-color, #000);
+}
+
+.refservice-page-current {
+    background: var(--refservice-color, #000);
+    border-color: var(--refservice-color, #000);
+    color: var(--refservice-color-text, #fff);
+    font-weight: 600;
+}
+
+.refservice-page-gap {
+    border-color: transparent;
+    background: transparent;
+}
+
+/* Panel beside the list on wide screens (not for the carousel) */
+@media (min-width: 960px) {
+    .refservice-list-layout-grid,
+    .refservice-list-layout-list {
+        display: grid;
+        grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+        gap: var(--refservice-spacing, 2rem);
+        align-items: start;
+    }
+
+    .refservice-list-layout-grid .refservice-filters,
+    .refservice-list-layout-list .refservice-filters {
+        margin-bottom: 0;
+    }
+}
+

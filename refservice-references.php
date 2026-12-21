@@ -100,6 +100,8 @@ class RefService_References
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-api-client.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-language.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-reference-fields.php';
+        require_once REFSERVICE_PLUGIN_DIR . 'includes/class-list-state.php';
+        require_once REFSERVICE_PLUGIN_DIR . 'includes/class-filter-panel.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-shortcode.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-display.php';
         require_once REFSERVICE_PLUGIN_DIR . 'includes/class-reference-detail.php';
