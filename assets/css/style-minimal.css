@@ -264,11 +264,28 @@
     gap: 0.5rem;
 }
 
+.refservice-filter-item-hidden {
+    display: none;
+}
+
+.refservice-filter-toggle {
+    margin-top: 0.5rem;
+    cursor: pointer;
+}
+
 .refservice-filter-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem 1rem;
+}
+
+.refservice-js-hidden {
+    display: none;
+}
+
+.refservice-results.refservice-loading {
+    opacity: 0.5;
 }
 
 .refservice-count {

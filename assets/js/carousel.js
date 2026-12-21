@@ -48,11 +48,18 @@
     updateButtons();
 
     // Re-check after fonts/images load
-    window.addEventListener('load', updateButtons);
+    if (document.readyState !== 'complete') {
+      window.addEventListener('load', updateButtons);
+    }
 
-    // Recalculate button state when widths change on resize (debounced)
+    // Recalculate button state when widths change on resize (debounced).
+    // A carousel replaced by the filter panel drops its listener.
     var resizeTimer = null;
-    window.addEventListener('resize', function () {
+    function onResize() {
+      if (!document.documentElement.contains(track)) {
+        window.removeEventListener('resize', onResize);
+        return;
+      }
       if (resizeTimer !== null) {
         window.clearTimeout(resizeTimer);
       }
@@ -60,8 +67,12 @@
         resizeTimer = null;
         updateButtons();
       }, 150);
-    });
+    }
+    window.addEventListener('resize', onResize);
   }
+
+  // The filter panel calls this after it swaps in new results.
+  window.refserviceInitCarousel = initCarousel;
 
   function initAll() {
     var wrappers = document.querySelectorAll('.refservice-carousel-wrapper');

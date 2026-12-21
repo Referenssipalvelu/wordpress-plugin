@@ -76,6 +76,25 @@ class RefService_Display
             true
         );
 
+        // Panel JS (enqueued on demand when a list with the panel renders).
+        // Localized here, at registration, because block themes render the
+        // content before this hook runs. Public data only: no API key.
+        wp_register_script(
+            'refservice-filters',
+            REFSERVICE_PLUGIN_URL . 'assets/js/filters.js',
+            array(),
+            REFSERVICE_PLUGIN_VERSION,
+            true
+        );
+        wp_localize_script('refservice-filters', 'refserviceFilters', array(
+            'endpoint' => rest_url(RefService_Rest::REST_NAMESPACE . '/list'),
+            'i18n' => array(
+                'showAll' => __('Show all', 'refservice-references'),
+                'showFewer' => __('Show fewer', 'refservice-references'),
+                'loading' => __('Loading references…', 'refservice-references'),
+            ),
+        ));
+
         // Attach custom CSS so it prints whenever the stylesheet does
         $custom_css = get_option('refservice_custom_css', '');
         if (!empty($custom_css)) {
@@ -270,6 +289,7 @@ class RefService_Display
         }
 
         $this->enqueue_styles();
+        wp_enqueue_script('refservice-filters');
         $display_mode = get_option('refservice_display_mode', 'themed');
         list($company_color, $company_color_text) = $this->company_colors($company);
         $class = 'refservice-list refservice-list-layout-' . $config['layout'] . ' refservice-' . $display_mode;

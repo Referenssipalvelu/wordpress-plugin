@@ -50,7 +50,7 @@ class RefService_Filter_Panel
             <?php if (!empty($config['sort_control'])) : ?>
                 <div class="refservice-filter-sort">
                     <label class="refservice-filter-label" for="<?php echo esc_attr($prefix . 'sort'); ?>"><?php esc_html_e('Sort', 'refservice-references'); ?></label>
-                    <select name="<?php echo esc_attr($prefix . 'sort'); ?>" id="<?php echo esc_attr($prefix . 'sort'); ?>">
+                    <select name="<?php echo esc_attr($prefix . 'sort'); ?>" id="<?php echo esc_attr($prefix . 'sort'); ?>" data-refservice-default="<?php echo esc_attr($config['default_sort']); ?>">
                         <?php foreach (self::sort_labels() as $token => $label) : ?>
                             <option value="<?php echo esc_attr($token); ?>"<?php selected($state->sort(), $token); ?>><?php echo esc_html($label); ?></option>
                         <?php endforeach; ?>
