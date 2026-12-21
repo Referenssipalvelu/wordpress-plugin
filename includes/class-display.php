@@ -237,6 +237,8 @@ class RefService_Display
     {
         $tags = RefService_Reference_Fields::tags($reference);
         $category_name = RefService_Reference_Fields::category_name($tags);
+        // The category line already shows one tag: list only the others.
+        $card_tags = RefService_Reference_Fields::tags_without_category($tags);
         $description_short = RefService_Reference_Fields::short_html($reference);
         ?>
         <?php if (!empty($reference['image_main'])) : ?>
@@ -254,9 +256,9 @@ class RefService_Display
                 </span>
             <?php endif; ?>
 
-            <?php if ($show_tags && !empty($tags)) : ?>
+            <?php if ($show_tags && !empty($card_tags)) : ?>
                 <ul class="refservice-reference-tags">
-                    <?php foreach ($tags as $tag) : ?>
+                    <?php foreach ($card_tags as $tag) : ?>
                         <li class="refservice-tag refservice-tag-<?php echo esc_attr($tag['group']); ?>"><?php echo esc_html($tag['name']); ?></li>
                     <?php endforeach; ?>
                 </ul>

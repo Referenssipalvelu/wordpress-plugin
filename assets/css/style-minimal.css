@@ -54,12 +54,6 @@
     flex-direction: column;
 }
 
-/* The tag list repeats the category line's name: show the tags only */
-.refservice-reference-category:has(+ .refservice-reference-tags),
-.refservice-detail-category:has(~ .refservice-detail-tags) {
-    display: none;
-}
-
 /* Product, service and custom category tags (cards and detail page) */
 .refservice-reference-tags {
     display: flex;

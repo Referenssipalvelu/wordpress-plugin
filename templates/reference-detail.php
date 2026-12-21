@@ -144,8 +144,12 @@ foreach ($tags as $tag) {
                             $author_parts[] = (string) $review['author'][$author_key];
                         }
                     }
-                    $given_at = (!empty($review['given_at']) && false !== strtotime((string) $review['given_at'])) ? (string) $review['given_at'] : '';
-                    $verified_at = (!empty($review['verified']['at']) && false !== strtotime((string) $review['verified']['at'])) ? (string) $review['verified']['at'] : '';
+                    $given_at = isset($review['given_at']) ? (string) $review['given_at'] : '';
+                    $given_at_text = RefService_Reference_Fields::format_date($given_at);
+                    $verified_at = isset($review['verified']['at']) ? (string) $review['verified']['at'] : '';
+                    $verified_at_text = RefService_Reference_Fields::format_date($verified_at);
+                    $is_verified = !empty($review['verified']);
+                    $review_number = (isset($review['number']) && is_scalar($review['number'])) ? (string) $review['number'] : '';
                     $level = isset($review['level']) ? (int) $review['level'] : 0;
                     ?>
                     <article class="refservice-review<?php echo $level > 0 ? ' refservice-review-level-' . esc_attr($level) : ''; ?>">
@@ -162,22 +166,24 @@ foreach ($tags as $tag) {
                         <?php if (!empty($author_parts)) : ?>
                             <p class="refservice-review-author"><?php echo esc_html(implode(', ', $author_parts)); ?></p>
                         <?php endif; ?>
-                        <p class="refservice-review-meta">
-                            <?php if ('' !== $given_at) : ?>
-                                <time class="refservice-review-date" datetime="<?php echo esc_attr($given_at); ?>"><?php echo esc_html(date_i18n(get_option('date_format'), strtotime($given_at))); ?></time>
-                            <?php endif; ?>
-                            <?php if (!empty($review['verified'])) : ?>
-                                <span class="refservice-review-verified">
-                                    <?php esc_html_e('Verified', 'refservice-references'); ?>
-                                    <?php if ('' !== $verified_at) : ?>
-                                        <time datetime="<?php echo esc_attr($verified_at); ?>"><?php echo esc_html(date_i18n(get_option('date_format'), strtotime($verified_at))); ?></time>
-                                    <?php endif; ?>
-                                </span>
-                            <?php endif; ?>
-                            <?php if (isset($review['number']) && is_scalar($review['number']) && '' !== (string) $review['number']) : ?>
-                                <small class="refservice-review-number"><?php echo esc_html((string) $review['number']); ?></small>
-                            <?php endif; ?>
-                        </p>
+                        <?php if ('' !== $given_at_text || $is_verified || '' !== $review_number) : ?>
+                            <p class="refservice-review-meta">
+                                <?php if ('' !== $given_at_text) : ?>
+                                    <time class="refservice-review-date" datetime="<?php echo esc_attr($given_at); ?>"><?php echo esc_html($given_at_text); ?></time>
+                                <?php endif; ?>
+                                <?php if ($is_verified) : ?>
+                                    <span class="refservice-review-verified">
+                                        <?php esc_html_e('Verified', 'refservice-references'); ?>
+                                        <?php if ('' !== $verified_at_text) : ?>
+                                            <time datetime="<?php echo esc_attr($verified_at); ?>"><?php echo esc_html($verified_at_text); ?></time>
+                                        <?php endif; ?>
+                                    </span>
+                                <?php endif; ?>
+                                <?php if ('' !== $review_number) : ?>
+                                    <small class="refservice-review-number"><?php echo esc_html($review_number); ?></small>
+                                <?php endif; ?>
+                            </p>
+                        <?php endif; ?>
                     </article>
                 <?php endforeach; ?>
             </section>

@@ -74,12 +74,43 @@ class RefService_Reference_Fields
      */
     public static function category_name($tags)
     {
+        $tag = self::category_tag($tags);
+        return null === $tag ? '' : $tag['name'];
+    }
+
+    /**
+     * The tag the category line shows: the first product, else the first
+     * service.
+     *
+     * @param array $tags Tags from tags().
+     * @return array{group: string, id: int, name: string}|null
+     */
+    public static function category_tag($tags)
+    {
         foreach ($tags as $tag) {
             if ('products' === $tag['group'] || 'services' === $tag['group']) {
-                return $tag['name'];
+                return $tag;
             }
         }
-        return '';
+        return null;
+    }
+
+    /**
+     * Tags without the one the category line already shows (same group and
+     * id), for the card's tag list.
+     *
+     * @param array $tags Tags from tags().
+     * @return array<int, array{group: string, id: int, name: string}>
+     */
+    public static function tags_without_category($tags)
+    {
+        $category = self::category_tag($tags);
+        if (null === $category) {
+            return $tags;
+        }
+        return array_values(array_filter($tags, function ($tag) use ($category) {
+            return !($tag['group'] === $category['group'] && $tag['id'] === $category['id']);
+        }));
     }
 
     /**
@@ -157,6 +188,26 @@ class RefService_Reference_Fields
         }
 
         return $text;
+    }
+
+    /**
+     * Format an API date (`YYYY-MM-DD`) with the site's date format. The
+     * date is read in the site's time zone, so it never shifts by a day.
+     *
+     * @param mixed $date Date from the API.
+     * @return string Empty when the date is missing or invalid.
+     */
+    public static function format_date($date)
+    {
+        if (!is_string($date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return '';
+        }
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date, wp_timezone());
+        if (false === $parsed) {
+            return '';
+        }
+        $formatted = wp_date(get_option('date_format'), $parsed->getTimestamp());
+        return is_string($formatted) ? $formatted : '';
     }
 
     /**
