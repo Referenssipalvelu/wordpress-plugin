@@ -297,22 +297,26 @@ class RefService_Display
     /**
      * The results region plus its numbers, for the page and the REST endpoint.
      *
-     * When the visitor budget is spent and the visitor's query has no stale
-     * copy, the owner's list is shown instead, with a notice above it; the
+     * When the visitor budget is spent and the visitor's query misses the
+     * cache, the owner's list is shown instead, with a notice above it; the
      * numbers then describe that list.
      *
-     * @return array{html: string, total: int, page: int, last_page: int}
+     * `cacheable` is false for a busy, stale or failed result, which must
+     * not be kept by a shared cache.
+     *
+     * @return array{html: string, total: int, page: int, last_page: int, cacheable: bool}
      */
     public function results(RefService_List_State $state): array
     {
         $config = $state->config();
         $open = '<div class="refservice-results">';
-        $failed = array('total' => 0, 'page' => $state->page(), 'last_page' => 1);
+        $failed = array('total' => 0, 'page' => $state->page(), 'last_page' => 1, 'cacheable' => false);
 
         $company = $this->api_client->get_company(array('language' => $config['language']));
         if (is_wp_error($company)) {
             return array('html' => $open . '<p class="refservice-error">' . esc_html(RefService_Api_Client::error_message($company)) . '</p></div>') + $failed;
         }
+        $cacheable = !$this->api_client->last_response_was_stale();
 
         $response = $this->api_client->get_references($state->api_params(), $state->is_visitor_query());
         if (!is_wp_error($response) && !$state->is_carousel()) {
@@ -325,9 +329,13 @@ class RefService_Display
 
         $notice = '';
         if (is_wp_error($response) && 'refservice_busy' === $response->get_error_code()) {
-            $notice = '<p class="refservice-notice">' . esc_html__('Filtering is busy right now, try again in a moment.', 'refservice-references') . '</p>';
+            $notice = '<p class="refservice-notice" role="status">' . esc_html__('Filtering is busy right now, try again in a moment.', 'refservice-references') . '</p>';
+            $cacheable = false;
             $state = $state->without_visitor_values();
             $response = $this->api_client->get_references($state->api_params(), false);
+        }
+        if ($this->api_client->last_response_was_stale()) {
+            $cacheable = false;
         }
 
         if (is_wp_error($response)) {
@@ -370,6 +378,7 @@ class RefService_Display
             'total' => $total,
             'page' => $state->page(),
             'last_page' => $last_page,
+            'cacheable' => $cacheable,
         );
     }
 

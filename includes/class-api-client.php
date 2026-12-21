@@ -128,7 +128,7 @@ class RefService_Api_Client
         }
 
         // A visitor query that misses the cache spends the site-wide budget.
-        // Once it is spent, serve this query's stale copy or report busy.
+        // Once it is spent, report busy (a stale copy is served if one exists).
         if ($visitor_query && !RefService_Visitor_Budget::get_instance()->try_spend()) {
             return $this->stale_or_error(
                 $stale_key,
@@ -405,9 +405,8 @@ class RefService_Api_Client
      * cached for at most five minutes.
      *
      * A visitor query that misses the cache counts against the site-wide
-     * visitor budget. When the budget is spent it returns the stale copy of
-     * the same query (flagged stale) or a `refservice_busy` WP_Error. Cache
-     * hits never spend.
+     * visitor budget. When the budget is spent it returns a `refservice_busy`
+     * WP_Error. Cache hits never spend. Visitor queries keep no stale copy.
      *
      * @param array $params        Query parameters.
      * @param bool  $visitor_query Whether the parameters come from a visitor's query string.
@@ -426,7 +425,10 @@ class RefService_Api_Client
             return $this->request('references', $params, $ttl, false, $visitor_query);
         }
 
-        return $this->request('references', $params, null, true, $visitor_query);
+        // Only owner lists keep a stale copy: visitor queries are unbounded,
+        // and their long-lived copies would push everything else out of the
+        // key registry.
+        return $this->request('references', $params, null, !$visitor_query, $visitor_query);
     }
 
     /**

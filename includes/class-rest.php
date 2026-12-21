@@ -50,10 +50,12 @@ class RefService_Rest
     private function __construct()
     {
         add_action('rest_api_init', array($this, 'register_routes'));
+        add_filter('rest_post_dispatch', array($this, 'no_store_list_errors'), 10, 3);
     }
 
     /**
-     * Sign a normalized list config: base64url(json) . '.' . HMAC-SHA256.
+     * Sign a normalized list config: base64url(json) . '.' . HMAC-SHA256 of
+     * 'refservice-list|' . json, so the signature is bound to this use.
      *
      * The same config always gives the same token.
      *
@@ -62,7 +64,15 @@ class RefService_Rest
     public static function sign(array $config): string
     {
         $json = (string) wp_json_encode($config);
-        return self::base64url_encode($json) . '.' . hash_hmac('sha256', $json, wp_salt('auth'));
+        return self::base64url_encode($json) . '.' . self::signature($json);
+    }
+
+    /**
+     * HMAC of a token's JSON part.
+     */
+    private static function signature(string $json): string
+    {
+        return hash_hmac('sha256', 'refservice-list|' . $json, wp_salt('auth'));
     }
 
     /**
@@ -78,7 +88,7 @@ class RefService_Rest
             return null;
         }
         $json = self::base64url_decode($parts[0]);
-        if (null === $json || !hash_equals(hash_hmac('sha256', $json, wp_salt('auth')), $parts[1])) {
+        if (null === $json || !hash_equals(self::signature($json), $parts[1])) {
             return null;
         }
         $config = json_decode($json, true);
@@ -139,7 +149,51 @@ class RefService_Rest
     }
 
     /**
+     * Send `Cache-Control: no-store` with every error of the list route
+     * (bad token, missing or invalid parameters).
+     *
+     * @param WP_HTTP_Response $response Response.
+     * @param WP_REST_Server   $server   Server.
+     * @param WP_REST_Request  $request  Request.
+     * @return WP_HTTP_Response
+     */
+    public function no_store_list_errors($response, $server, $request)
+    {
+        if (
+            $response instanceof WP_HTTP_Response && $request instanceof WP_REST_Request
+            && '/' . self::REST_NAMESPACE . '/list' === untrailingslashit($request->get_route())
+            && $response->get_status() >= 400
+        ) {
+            $response->header('Cache-Control', 'no-store');
+        }
+        return $response;
+    }
+
+    /**
+     * The config of a verified token, normalized again and clamped to the
+     * values a page could have signed; null when the prefix is not valid.
+     *
+     * @param array $signed Config from verify().
+     */
+    private static function clamp_config(array $signed): ?array
+    {
+        $config = RefService_Display::normalize_config($signed);
+        if ('' === $config['prefix']) {
+            return null;
+        }
+        if (!in_array($config['layout'], array('grid', 'list', 'carousel'), true)) {
+            $config['layout'] = 'grid';
+        }
+        $config['columns'] = max(1, min(6, (int) $config['columns']));
+        $config['language'] = RefService_Language::get_instance()->detect_language($config['language']);
+        return $config;
+    }
+
+    /**
      * GET refservice/v1/list: {html, total, page, last_page, url}.
+     *
+     * `url` is the list's address on the page, relative like the links in
+     * `html`. A busy, stale or failed result is sent with no-store.
      *
      * @param WP_REST_Request $request Request.
      * @return WP_REST_Response|WP_Error
@@ -147,7 +201,10 @@ class RefService_Rest
     public function get_list(WP_REST_Request $request)
     {
         $config = self::verify((string) $request->get_param('token'));
-        if (null === $config || array() !== array_diff_key(RefService_Display::normalize_config(array()), $config)) {
+        if (null !== $config) {
+            $config = self::clamp_config($config);
+        }
+        if (null === $config) {
             return new WP_Error(
                 'refservice_bad_token',
                 __('This list can not be loaded. Reload the page.', 'refservice-references'),
@@ -168,7 +225,7 @@ class RefService_Rest
             'last_page' => $results['last_page'],
             'url' => $state->url(),
         ));
-        $response->header('Cache-Control', 'public, max-age=' . self::LIST_MAX_AGE);
+        $response->header('Cache-Control', $results['cacheable'] ? 'public, max-age=' . self::LIST_MAX_AGE : 'no-store');
         return $response;
     }
 
@@ -203,22 +260,21 @@ class RefService_Rest
     const MAX_BASE = 2000;
 
     /**
-     * The address of the page the list is on: the site's origin (scheme,
-     * host, port) plus the `base` parameter (path and query, as the script
-     * sends location.pathname + location.search). A base that is not a
-     * site-relative path (missing, longer than 2000 characters, starting
-     * with "//" or "/\", or carrying a scheme or host) falls back to the
-     * home page's path. The request headers are never read, so the
-     * response is the same for everyone and safe to cache publicly.
+     * The address of the page the list is on, site-relative: the `base`
+     * parameter (path and query, as the script sends location.pathname +
+     * location.search), so links match the ones the page itself renders.
+     * A base that is not a site-relative path (missing, longer than 2000
+     * characters, starting with "//" or "/\", or carrying a scheme or host)
+     * falls back to the home page's path. The request headers are never
+     * read, so the response is the same for everyone and safe to cache
+     * publicly.
      *
      * @param mixed $base The `base` parameter.
      */
     private static function page_address($base): string
     {
-        $home = wp_parse_url(home_url('/'));
-        $origin = (isset($home['scheme']) ? $home['scheme'] : 'http') . '://' . (isset($home['host']) ? $home['host'] : '')
-            . (isset($home['port']) ? ':' . $home['port'] : '');
-        $path = isset($home['path']) && '' !== $home['path'] ? $home['path'] : '/';
+        $home_path = wp_parse_url(home_url('/'), PHP_URL_PATH);
+        $path = is_string($home_path) && '' !== $home_path ? $home_path : '/';
 
         if (
             is_string($base) && '' !== $base && strlen($base) <= self::MAX_BASE
@@ -228,7 +284,8 @@ class RefService_Rest
             $path = $base;
         }
 
-        return esc_url_raw($origin . $path);
+        $path = esc_url_raw($path);
+        return '' === $path ? '/' : $path;
     }
 
     /**
