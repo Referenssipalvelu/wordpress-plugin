@@ -81,10 +81,11 @@ class RefService_Api_Client
      *
      * @param string   $endpoint Path under the API base, e.g. 'references'.
      * @param array    $params   Query parameters.
-     * @param int|null $ttl      Fresh cache lifetime in seconds; null uses the cache duration option.
+     * @param int|null $ttl        Fresh cache lifetime in seconds; null uses the cache duration option.
+     * @param bool     $keep_stale Whether to keep a long-lived copy for outages.
      * @return array|WP_Error
      */
-    private function request($endpoint, $params = array(), $ttl = null)
+    private function request($endpoint, $params = array(), $ttl = null, $keep_stale = true)
     {
         $this->last_stale = false;
 
@@ -200,11 +201,12 @@ class RefService_Api_Client
 
         // Cache successful response, plus a long-lived copy for outages
         $fresh_ttl = null === $ttl ? $this->cache_duration * MINUTE_IN_SECONDS : (int) $ttl;
-        $this->set_cached($cache_key, $data, $fresh_ttl);
+        $entries = array($cache_key => array($data, $fresh_ttl));
         $stale_ttl = (int) apply_filters('refservice_stale_ttl', 7 * DAY_IN_SECONDS);
-        if ($stale_ttl > 0) {
-            $this->set_cached($stale_key, $data, $stale_ttl);
+        if ($keep_stale && $stale_ttl > 0) {
+            $entries[$stale_key] = array($data, $stale_ttl);
         }
+        $this->set_cached($entries);
 
         return $data;
     }
@@ -277,34 +279,71 @@ class RefService_Api_Client
             'error' => $label,
             'stale_ok' => (bool) $stale_ok,
         );
-        $this->set_cached($cache_key, $marker, $ttl);
+        $this->set_cached(array($cache_key => array($marker, $ttl)));
     }
 
     /**
-     * Set a transient and record its key in the registry so clear_cache()
-     * works on sites with a persistent object cache.
+     * Set transients and record their keys in the registry so clear_cache()
+     * works on sites with a persistent object cache. Called once per
+     * request(), so the registry is read, pruned and written once.
+     *
+     * The registry maps each key to its expiry timestamp (0 = never), in
+     * write order. Pruning reads only that map, never the cached payloads:
+     * expired keys are dropped, then the oldest keys are evicted (and their
+     * transients deleted) until the registry holds at most CACHE_KEYS_CAP.
+     *
+     * @param array $entries Transient key => array(value, ttl in seconds).
      */
-    private function set_cached($cache_key, $value, $ttl)
+    private function set_cached(array $entries)
     {
-        set_transient($cache_key, $value, $ttl);
+        $now = time();
+        $keys = self::registry();
 
-        $keys = get_option(self::CACHE_KEYS_OPTION, array());
-        if (!is_array($keys)) {
-            $keys = array();
+        foreach ($entries as $cache_key => $entry) {
+            list($value, $ttl) = $entry;
+            set_transient($cache_key, $value, $ttl);
+            // Re-registering moves the key to the end (newest).
+            unset($keys[$cache_key]);
+            $keys[$cache_key] = $ttl > 0 ? $now + (int) $ttl : 0;
         }
-        if (!in_array($cache_key, $keys, true)) {
-            // Opportunistic pruning: every distinct URL/API-key combination
-            // adds an entry, so without this the registry grows unbounded on
-            // sites with many shortcode/filter variations. Dropping keys whose
-            // transient has expired keeps it at the working set.
-            if (count($keys) >= self::CACHE_KEYS_CAP) {
-                $keys = array_values(array_filter($keys, function ($key) {
-                    return false !== get_transient($key);
-                }));
+
+        if (count($keys) > self::CACHE_KEYS_CAP) {
+            $keys = array_filter($keys, function ($expires) use ($now) {
+                return 0 === $expires || $expires > $now;
+            });
+        }
+        while (count($keys) > self::CACHE_KEYS_CAP) {
+            reset($keys);
+            $oldest = key($keys);
+            unset($keys[$oldest]);
+            delete_transient($oldest);
+        }
+
+        update_option(self::CACHE_KEYS_OPTION, $keys, false);
+    }
+
+    /**
+     * The key registry as key => expiry timestamp. A registry written by
+     * 2.0.x (a plain list of keys) is migrated: its transients are deleted,
+     * since their expiry is unknown.
+     *
+     * @return array<string, int>
+     */
+    private static function registry()
+    {
+        $stored = get_option(self::CACHE_KEYS_OPTION, array());
+        if (!is_array($stored)) {
+            return array();
+        }
+        $keys = array();
+        foreach ($stored as $key => $expires) {
+            if (is_string($key)) {
+                $keys[$key] = (int) $expires;
+            } elseif (is_string($expires)) {
+                delete_transient($expires);
             }
-            $keys[] = $cache_key;
-            update_option(self::CACHE_KEYS_OPTION, $keys, false);
         }
+        return $keys;
     }
 
     /**
@@ -333,12 +372,14 @@ class RefService_Api_Client
             unset($params['limit']);
         }
 
-        $ttl = null;
+        // A searched list is short-lived and has no stale copy: every search
+        // text is its own URL, so keeping them for days would fill the cache.
         if (isset($params['search']) && trim((string) $params['search']) !== '') {
             $ttl = min($this->cache_duration * MINUTE_IN_SECONDS, self::SEARCH_CACHE_TTL);
+            return $this->request('references', $params, $ttl, false);
         }
 
-        return $this->request('references', $params, $ttl);
+        return $this->request('references', $params);
     }
 
     /**
@@ -421,11 +462,8 @@ class RefService_Api_Client
         // Delete every transient recorded in the key registry. Using
         // delete_transient() also works on sites with a persistent object
         // cache (Redis/Memcached), where raw SQL on wp_options would not.
-        $keys = get_option(self::CACHE_KEYS_OPTION, array());
-        if (is_array($keys)) {
-            foreach ($keys as $cache_key) {
-                delete_transient($cache_key);
-            }
+        foreach (array_keys(self::registry()) as $cache_key) {
+            delete_transient($cache_key);
         }
         delete_option(self::CACHE_KEYS_OPTION);
 

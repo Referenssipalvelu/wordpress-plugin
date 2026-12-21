@@ -85,6 +85,10 @@ class RefService_Reference_Detail
         $response = $this->api_client->get_reference(intval($reference_id), $api_params);
         if (is_wp_error($response)) {
             $this->not_found = true;
+            $error_data = $response->get_error_data();
+            if (is_array($error_data) && isset($error_data['status']) && 404 === (int) $error_data['status']) {
+                return '<p class="refservice-error">' . esc_html__('Reference not found.', 'refservice-references') . '</p>';
+            }
             return '<p class="refservice-error">' . esc_html(RefService_Api_Client::error_message($response)) . '</p>';
         }
 
