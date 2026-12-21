@@ -130,6 +130,8 @@ Yes. Every API response is cached for the "Cache Duration" you set (30 minutes b
 
 The API allows 120 requests a minute per API key. When a request is rate limited (HTTP 429), fails or times out, the plugin shows the last good copy of that list or reference instead of an error, if it has one. These copies are kept for 7 days (filter `refservice_stale_ttl`), and only for the lists and pages you configured, not for visitors' own filter combinations. After a 429 the plugin waits as long as the API asks (the `Retry-After` header, at most 5 minutes) before trying again.
 
+A filtered, searched, sorted or paged view that is not in the cache shows your unfiltered list with the short notice "Filtering is busy right now, try again in a moment." while filtering is busy or the API is limited or failing. During a 429 wait, visitors' new queries do not reach the API at all.
+
 When there is no copy to show, visitors see a short "References are unavailable right now." Logged-in administrators see the API's own error message instead, to help find the cause.
 
 = What is the visitor budget? =
@@ -138,7 +140,7 @@ Visitors' searches and filter combinations can create endless distinct API reque
 
 = Are search result pages indexed by search engines? =
 
-Pages that show a visitor's search text get a `noindex` robots tag through WordPress's own robots output (`wp_robots`). Filtered and paged views stay indexable. Note that SEO plugins which replace WordPress's robots output (for example Yoast SEO) may ignore this `noindex` for search result pages; if that matters to you, exclude addresses containing `rs_q=` in your SEO plugin.
+Pages that show a visitor's search text get a `noindex` robots tag through WordPress's own robots output (`wp_robots`). Filtered and paged views stay indexable. Note that SEO plugins which replace WordPress's robots output (for example Yoast SEO) may ignore this `noindex` for search result pages; if that matters to you, exclude addresses containing `rs_q=` in your SEO plugin, plus `rs2_q=`, `rs3_q=` and so on (the pattern `rsN_q=`) when a page has more than one list.
 
 == Screenshots ==
 
