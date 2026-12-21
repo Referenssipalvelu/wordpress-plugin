@@ -37,6 +37,40 @@
         "language": {
             "type": "string",
             "default": ""
+        },
+        "showFilters": {
+            "type": "boolean",
+            "default": false
+        },
+        "showSearch": {
+            "type": "boolean",
+            "default": true
+        },
+        "showSort": {
+            "type": "boolean",
+            "default": true
+        },
+        "filterGroups": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "default": []
+        },
+        "match": {
+            "type": "string",
+            "default": "any"
+        },
+        "perPage": {
+            "type": "number"
+        },
+        "showTags": {
+            "type": "boolean",
+            "default": true
+        },
+        "defaultSort": {
+            "type": "string",
+            "default": "date_desc"
         }
     },
     "supports": {

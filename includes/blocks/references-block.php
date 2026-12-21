@@ -54,11 +54,13 @@ class RefService_References_Block
         // Note: the API key/endpoint are intentionally NOT localized to the
         // editor script. The block renders server-side via ServerSideRender,
         // so no credentials are needed client-side. Exposing the key here would
-        // leak it to anyone able to edit a post.
+        // leak it to anyone able to edit a post. The id pickers read names
+        // through the refservice/v1/categories route, which keeps the key on
+        // the server too.
         wp_register_script(
             'refservice-references-block-editor',
             REFSERVICE_PLUGIN_URL . 'assets/js/block-editor.js',
-            array('wp-blocks', 'wp-element', 'wp-components', 'wp-i18n', 'wp-block-editor', 'wp-server-side-render'),
+            array('wp-blocks', 'wp-element', 'wp-components', 'wp-i18n', 'wp-block-editor', 'wp-server-side-render', 'wp-api-fetch'),
             REFSERVICE_PLUGIN_VERSION,
             true
         );
@@ -95,6 +97,17 @@ class RefService_References_Block
             'custom_category_1' => !empty($attributes['customCategory1']) ? $attributes['customCategory1'] : '',
             'custom_category_2' => !empty($attributes['customCategory2']) ? $attributes['customCategory2'] : '',
             'language' => !empty($attributes['language']) ? $attributes['language'] : '',
+            // Visitor panel. RefService_Display::normalize_config() validates
+            // every value; unset attributes get the shortcode's defaults.
+            'filters' => self::bool_att($attributes, 'showFilters', false),
+            'search' => self::bool_att($attributes, 'showSearch', true),
+            'sort_control' => self::bool_att($attributes, 'showSort', true),
+            'filter_groups' => self::groups_att($attributes),
+            'match' => isset($attributes['match']) && 'all' === $attributes['match'] ? 'all' : 'any',
+            // No default in block.json: empty falls back to the site option.
+            'per_page' => isset($attributes['perPage']) && is_numeric($attributes['perPage']) ? intval($attributes['perPage']) : '',
+            'show_tags' => self::bool_att($attributes, 'showTags', true),
+            'default_sort' => isset($attributes['defaultSort']) && is_string($attributes['defaultSort']) ? $attributes['defaultSort'] : 'date_desc',
         );
 
         // Use existing display class. render_references() always returns
@@ -103,5 +116,33 @@ class RefService_References_Block
         $display = RefService_Display::get_instance();
 
         return $display->render_references($atts);
+    }
+
+    /**
+     * A boolean block attribute as the shortcode's "true" or "false".
+     *
+     * @param array  $attributes Block attributes.
+     * @param string $key        Attribute name.
+     * @param bool   $default    Value when the attribute is missing.
+     */
+    private static function bool_att(array $attributes, string $key, bool $default): string
+    {
+        $value = isset($attributes[$key]) && is_bool($attributes[$key]) ? $attributes[$key] : $default;
+        return $value ? 'true' : 'false';
+    }
+
+    /**
+     * The filterGroups array as the shortcode's comma-separated list; an
+     * empty array means every group.
+     *
+     * @param array $attributes Block attributes.
+     */
+    private static function groups_att(array $attributes): string
+    {
+        if (empty($attributes['filterGroups']) || !is_array($attributes['filterGroups'])) {
+            return 'all';
+        }
+        $groups = array_filter($attributes['filterGroups'], 'is_string');
+        return $groups ? implode(',', $groups) : 'all';
     }
 }
